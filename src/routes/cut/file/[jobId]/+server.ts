@@ -1,21 +1,14 @@
 import { error } from '@sveltejs/kit';
-import { basename } from 'node:path';
-import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import { resolveCutFile } from '$lib/server/cut';
+import { serveMedia } from '$lib/server/serve-media';
 
-export const GET: RequestHandler = ({ params }) => {
+export const GET: RequestHandler = ({ params, url, request }) => {
 	const jobId = z.string().uuid().safeParse(params.jobId);
 	if (!jobId.success) error(400, 'job inválido');
 	const target = resolveCutFile(jobId.data);
 	if (!target) error(404, 'no está');
-	const body = readFileSync(target);
-	const name = basename(target);
-	return new Response(body, {
-		headers: {
-			'content-type': 'application/octet-stream',
-			'content-disposition': `attachment; filename="${name.replace(/"/g, '')}"`
-		}
-	});
+	const inline = url.searchParams.get('inline') === '1';
+	return serveMedia(target, request.headers.get('range'), inline ? 'inline' : 'attachment');
 };

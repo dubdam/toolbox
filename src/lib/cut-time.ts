@@ -27,6 +27,16 @@ export function formatFfmpegTime(seconds: number): string {
 	return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(milli, 3)}`;
 }
 
+/** Como formatClock pero con la décima, que es lo que hace útil marcar desde el player. */
+export function formatStamp(seconds: number): string {
+	if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+	const rounded = Math.round(seconds * 10) / 10;
+	const whole = Math.floor(rounded);
+	const tenths = Math.round((rounded - whole) * 10);
+	const base = formatClock(whole);
+	return tenths ? `${base}.${tenths}` : base;
+}
+
 export function formatClock(seconds: number): string {
 	if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
 	const whole = Math.floor(seconds);

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { toolBySlug } from '$lib/tools';
-	import { formatClock, parseTime } from '$lib/cut-time';
+	import { formatClock, formatStamp, parseTime } from '$lib/cut-time';
 	import type { Job } from '$lib/job';
-	import type { ProbeOk } from '$lib/cut';
+	import type { CutKind, ProbeOk } from '$lib/cut';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -11,6 +11,8 @@
 	import { Progress } from '$lib/components/ui/progress/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import FolderIcon from '@lucide/svelte/icons/folder';
+	import CrosshairIcon from '@lucide/svelte/icons/crosshair';
+	import PlayIcon from '@lucide/svelte/icons/play';
 	import type { ActionData } from './$types';
 
 	const tool = toolBySlug('cut')!;
@@ -23,15 +25,26 @@
 	let jobId = $state<string | null>(null);
 	let startRaw = $state('');
 	let endRaw = $state('');
+	let kind = $state<CutKind>('copy');
 	let dragging = $state(false);
 	let probing = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
+
+	let player = $state<HTMLMediaElement | null>(null);
+	let position = $state(0);
+	let playerBroken = $state(false);
+	let fragmentEnd = $state<number | null>(null);
+	let ownSeek = false;
 
 	const ffmpeg = $derived(data.binaries.find((b) => b.name === 'ffmpeg')?.path);
 	const ffprobe = $derived(data.binaries.find((b) => b.name === 'ffprobe')?.path);
 	const done = $derived(job?.status === 'done' && Boolean(job.output_path));
 	const startSec = $derived(startRaw.trim() ? parseTime(startRaw) : 0);
 	const endSec = $derived(endRaw.trim() ? parseTime(endRaw) : null);
+	const rangeOk = $derived(
+		startSec != null && (endSec == null ? !endRaw.trim() : endSec > startSec)
+	);
+	const resultIsVideo = $derived(Boolean(upload?.hasVideo) && kind !== 'mp3');
 
 	$effect(() => {
 		const id = jobId;
@@ -48,6 +61,46 @@
 		if (n < 1024) return `${n} B`;
 		if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
 		return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+	}
+
+	function seek(to: number) {
+		if (!player) return;
+		ownSeek = true;
+		player.currentTime = to;
+		position = to;
+	}
+
+	function playFragment() {
+		if (!player || !upload) return;
+		fragmentEnd = endSec ?? upload.duration;
+		seek(startSec ?? 0);
+		void player.play();
+	}
+
+	function onTimeUpdate() {
+		if (!player) return;
+		position = player.currentTime;
+		if (fragmentEnd != null && position >= fragmentEnd) {
+			player.pause();
+			fragmentEnd = null;
+		}
+	}
+
+	function onSeeking() {
+		if (ownSeek) {
+			ownSeek = false;
+			return;
+		}
+		fragmentEnd = null;
+	}
+
+	function resetPlayer() {
+		player = null;
+		position = 0;
+		playerBroken = false;
+		fragmentEnd = null;
+		startRaw = '';
+		endRaw = '';
 	}
 
 	function onDrop(event: DragEvent) {
@@ -97,6 +150,7 @@
 					upload = next;
 					job = null;
 					jobId = null;
+					resetPlayer();
 				}
 			}
 		};
@@ -156,6 +210,55 @@
 		</p>
 	</div>
 
+	<div class="mt-4 space-y-3">
+		{#key upload.uploadId}
+			{#if upload.hasVideo}
+				<!-- svelte-ignore a11y_media_has_caption -->
+				<video
+					bind:this={player}
+					src="/cut/preview/{upload.uploadId}"
+					controls
+					preload="metadata"
+					class="bg-muted max-h-96 w-full rounded-xl"
+					ontimeupdate={onTimeUpdate}
+					onseeking={onSeeking}
+					onerror={() => (playerBroken = true)}
+				></video>
+			{:else}
+				<audio
+					bind:this={player}
+					src="/cut/preview/{upload.uploadId}"
+					controls
+					preload="metadata"
+					class="w-full"
+					ontimeupdate={onTimeUpdate}
+					onseeking={onSeeking}
+					onerror={() => (playerBroken = true)}
+				></audio>
+			{/if}
+		{/key}
+
+		{#if playerBroken}
+			<Alert.Root>
+				<Alert.Title>El navegador no sabe reproducir este formato</Alert.Title>
+				<Alert.Description>
+					Pasa con {upload.format || 'algunos contenedores'} (mkv, avi…). El recorte igual funciona:
+					escribí los tiempos a mano.
+				</Alert.Description>
+			</Alert.Root>
+		{:else}
+			<div class="flex flex-wrap items-center gap-2">
+				<Button size="sm" variant="outline" type="button" onclick={() => (startRaw = formatStamp(position))}>
+					Marcar inicio
+				</Button>
+				<Button size="sm" variant="outline" type="button" onclick={() => (endRaw = formatStamp(position))}>
+					Marcar fin
+				</Button>
+				<span class="text-muted-foreground font-mono text-xs">{formatStamp(position)}</span>
+			</div>
+		{/if}
+	</div>
+
 	<form
 		method="POST"
 		action="?/start"
@@ -175,19 +278,43 @@
 	>
 		<input type="hidden" name="uploadId" value={upload.uploadId} />
 		<div class="grid gap-4 sm:grid-cols-2">
-			<div class="space-y-2">
-				<Label for="start">Inicio</Label>
-				<Input
-					id="start"
-					name="start"
-					bind:value={startRaw}
-					class="font-mono"
-					placeholder="00:13:42"
-				/>
+			<div class="flex items-end gap-2">
+				<div class="flex-1 space-y-2">
+					<Label for="start">Inicio</Label>
+					<Input
+						id="start"
+						name="start"
+						bind:value={startRaw}
+						class="font-mono"
+						placeholder="00:13:42"
+					/>
+				</div>
+				<Button
+					size="icon-sm"
+					variant="outline"
+					type="button"
+					title="Ir a este punto en el player"
+					disabled={playerBroken || startSec == null}
+					onclick={() => seek(startSec ?? 0)}
+				>
+					<CrosshairIcon />
+				</Button>
 			</div>
-			<div class="space-y-2">
-				<Label for="end">Fin (vacío = hasta el final)</Label>
-				<Input id="end" name="end" bind:value={endRaw} class="font-mono" placeholder="00:17:08" />
+			<div class="flex items-end gap-2">
+				<div class="flex-1 space-y-2">
+					<Label for="end">Fin (vacío = hasta el final)</Label>
+					<Input id="end" name="end" bind:value={endRaw} class="font-mono" placeholder="00:17:08" />
+				</div>
+				<Button
+					size="icon-sm"
+					variant="outline"
+					type="button"
+					title="Ir a este punto en el player"
+					disabled={playerBroken || endSec == null}
+					onclick={() => seek(endSec ?? 0)}
+				>
+					<CrosshairIcon />
+				</Button>
 			</div>
 		</div>
 		{#if startSec == null}
@@ -202,13 +329,19 @@
 				({formatClock((endSec ?? upload.duration) - (startSec ?? 0))})
 			</p>
 		{/if}
+		{#if !playerBroken}
+			<Button size="sm" variant="secondary" type="button" disabled={!rangeOk} onclick={playFragment}>
+				<PlayIcon />
+				Reproducir sólo el fragmento
+			</Button>
+		{/if}
 		<div class="flex flex-wrap gap-4 text-sm">
 			<label class="flex items-center gap-2">
-				<input type="radio" name="kind" value="copy" checked />
+				<input type="radio" name="kind" value="copy" bind:group={kind} />
 				Mismo formato (sin re-encodear)
 			</label>
 			<label class="flex items-center gap-2">
-				<input type="radio" name="kind" value="mp3" disabled={!upload.hasAudio} />
+				<input type="radio" name="kind" value="mp3" bind:group={kind} disabled={!upload.hasAudio} />
 				Audio MP3
 			</label>
 		</div>
@@ -245,6 +378,19 @@
 			</Alert.Root>
 		{/if}
 		{#if done && jobId}
+			{#key jobId}
+				{#if resultIsVideo}
+					<!-- svelte-ignore a11y_media_has_caption -->
+					<video
+						src="/cut/file/{jobId}?inline=1"
+						controls
+						preload="metadata"
+						class="bg-muted max-h-96 w-full rounded-xl"
+					></video>
+				{:else}
+					<audio src="/cut/file/{jobId}?inline=1" controls preload="metadata" class="w-full"></audio>
+				{/if}
+			{/key}
 			<div class="flex flex-wrap gap-2">
 				<Button size="sm" href="/cut/file/{jobId}">Bajar archivo</Button>
 				<form method="POST" action="?/reveal" use:enhance>
