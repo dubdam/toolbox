@@ -10,6 +10,13 @@ export default defineConfig({
 	plugins: [
 		tailwindcss(),
 		sveltekit({
+			csrf: {
+				trustedOrigins: [
+					'http://toolbox.localhost:3460',
+					'http://localhost:3460',
+					'http://127.0.0.1:3460'
+				]
+			},
 			compilerOptions: {
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
