@@ -30,6 +30,12 @@ while (version < migrations.length) {
 	db.exec(`PRAGMA user_version = ${version}`);
 }
 
+// Jobs run in this process; any still open from a previous run will never finish.
+db.query(
+	`UPDATE jobs SET status = 'error', message = 'se cortó: el toolbox se reinició', updated_at = ?
+	 WHERE status IN ('queued', 'running')`
+).run(new Date().toISOString());
+
 export function getDb(): Database {
 	return db;
 }
