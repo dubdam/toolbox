@@ -6,12 +6,14 @@
 
 	let {
 		fields,
+		action = '?/save',
 		auto = false,
 		label = 'Guardar como…',
 		variant = 'default',
 		onsaved
 	}: {
 		fields: Record<string, string>;
+		action?: string;
 		auto?: boolean;
 		label?: string;
 		variant?: 'default' | 'outline';
@@ -44,7 +46,7 @@
 <form
 	bind:this={formEl}
 	method="POST"
-	action="?/save"
+	{action}
 	class="contents"
 	use:enhance={() => {
 		pending = true;

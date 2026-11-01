@@ -41,8 +41,8 @@ export const tools: ToolDef[] = [
 	{
 		slug: 'download',
 		href: '/download',
-		name: 'Downloader',
-		blurb: 'Pegá una URL de X o YouTube. Sale video o audio en disco.',
+		name: 'Descargar y transcribir',
+		blurb: 'Pegá un link de X o YouTube: video, audio o la transcripción. O soltá un archivo para transcribirlo.',
 		group: 'media',
 		binaries: ['yt-dlp', 'ffmpeg'],
 		needsNet: true
@@ -73,15 +73,6 @@ export const tools: ToolDef[] = [
 		group: 'texto',
 		binaries: [],
 		needsNet: false
-	},
-	{
-		slug: 'transcribe',
-		href: '/transcribe',
-		name: 'Transcripción',
-		blurb: 'Audio o video a texto. Default gpt-transcribe; Whisper API opcional.',
-		group: 'media',
-		binaries: ['ffmpeg'],
-		needsNet: true
 	},
 	{
 		slug: 'metadata',

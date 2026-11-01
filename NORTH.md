@@ -112,6 +112,7 @@ v0 es exitosa si después de dos semanas esas pestañas de terceros no se abren 
 - Ángulo: pro-privacidad como *por qué* es local, no como suite de privacidad.
 - Seis tools en v0, lista de arriba. EXIF se amplía a **Metadatos**. Se suma **Limpiar URLs**.
 - Un downloader para X y YouTube, no dos tools.
+- **Descargar y transcribir es una sola pantalla** (`/download`): desde un link (video, audio, solo transcripción, o video/audio + transcripción) o desde un archivo. `/transcribe` redirige ahí. Desde un link, la transcripción usa primero los **subtítulos del video** (manuales > automáticos en el idioma original), gratis y sin mandar audio a nadie; si no hay, o si se elige “siempre OpenAI”, se baja solo el audio y va a OpenAI.
 - Markdown: **ByteMD** (v1, `bytemd` + `@bytemd/plugin-gfm` + highlight). Visor y editor. No Milkdown, no Carta. HashMD (v2) cuando esté estable.
 - Motores: tabla de arriba. ffmpeg es cimiento transversal, no accesorio del downloader.
 - Transcripción: **no corre un modelo en esta PC**. API OpenAI. Default `gpt-transcribe`, Whisper (`whisper-1`) como opción. El audio sale a OpenAI; es la excepción al principio “el archivo no sale”.

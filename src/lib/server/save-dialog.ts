@@ -75,7 +75,19 @@ export function windowsSafeName(raw: string): string {
 	return cleaned.slice(0, 200) || 'archivo';
 }
 
-async function askSavePath(suggestedName: string): Promise<string | null> {
+// A download and its transcript can finish together; their dialogs open one after the other.
+let dialogQueue: Promise<unknown> = Promise.resolve();
+
+function askSavePath(suggestedName: string): Promise<string | null> {
+	const next = dialogQueue.then(
+		() => openDialog(suggestedName),
+		() => openDialog(suggestedName)
+	);
+	dialogQueue = next.catch(() => {});
+	return next;
+}
+
+async function openDialog(suggestedName: string): Promise<string | null> {
 	if (process.platform !== 'win32') throw new SaveError('el diálogo de guardar es solo para Windows');
 	const ext = extname(suggestedName).slice(1).replace(/[^a-zA-Z0-9]/g, '');
 	const proc = Bun.spawn(

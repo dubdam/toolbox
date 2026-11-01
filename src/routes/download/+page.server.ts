@@ -2,39 +2,84 @@ import { fail } from '@sveltejs/kit';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { VIDEO_QUALITIES } from '$lib/download-url';
-import { DownloadError, resolveJobFile, startDownload, type DownloadKind } from '$lib/server/download';
+import { TRANSCRIBE_MODELS } from '$lib/transcribe-models';
+import { DownloadError, resolveJobFile, startDownload } from '$lib/server/download';
+import {
+	resolveTranscriptFile,
+	startTranscribe,
+	startTranscribeUrl,
+	TranscribeError
+} from '$lib/server/transcribe';
+import { openaiApiKey } from '$lib/server/env';
 import { updateJob } from '$lib/server/jobs';
 import { saveAction } from '$lib/server/save-dialog';
 import { toolDir } from '$lib/server/storage';
 
-const kindSchema = z.enum(['video', 'audio']);
-const qualitySchema = z.enum(VIDEO_QUALITIES);
+const startSchema = z.object({
+	url: z.string().min(1, 'pegá una URL'),
+	kind: z.enum(['video', 'audio', 'none']),
+	quality: z.enum(VIDEO_QUALITIES).catch('best'),
+	transcript: z.literal('on').optional(),
+	source: z.enum(['subs', 'openai']).catch('subs'),
+	model: z.enum(TRANSCRIBE_MODELS).catch('gpt-transcribe')
+});
+
+const jobIdSchema = z.string().uuid();
+
+export function load() {
+	return { hasOpenAI: Boolean(openaiApiKey()) };
+}
+
+function saveJob(
+	data: FormData,
+	tool: 'downloads' | 'transcribe',
+	resolve: (id: string) => string | null
+) {
+	const jobId = jobIdSchema.safeParse(String(data.get('jobId') ?? ''));
+	if (!jobId.success) return fail(400, { saveError: 'job inválido' });
+	const id = jobId.data;
+	return saveAction(resolve(id), {
+		cleanupDir: join(toolDir(tool), id),
+		onSaved: (dest) => updateJob(id, { output_path: dest })
+	});
+}
 
 export const actions = {
 	start: async ({ request }) => {
-		const data = await request.formData();
-		const url = String(data.get('url') ?? '');
-		const kindParsed = kindSchema.safeParse(data.get('kind') ?? 'video');
-		const qualityParsed = qualitySchema.safeParse(data.get('quality') ?? 'best');
-		if (!kindParsed.success) return fail(400, { startError: 'elegí video o audio' });
-		if (!qualityParsed.success) return fail(400, { startError: 'resolución inválida' });
+		const parsed = startSchema.safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) {
+			return fail(400, { startError: parsed.error.issues[0]?.message ?? 'formulario inválido' });
+		}
+		const { url, kind, quality, source, model } = parsed.data;
+		const wantsTranscript = kind === 'none' || parsed.data.transcript === 'on';
 		try {
-			const job = startDownload(url, kindParsed.data as DownloadKind, qualityParsed.data);
-			return { jobId: job.id };
+			const transcriptJobId = wantsTranscript ? startTranscribeUrl(url, source, model).id : null;
+			const jobId = kind === 'none' ? null : startDownload(url, kind, quality).id;
+			return { jobId, transcriptJobId };
 		} catch (err) {
-			const startError = err instanceof DownloadError ? err.message : 'no pude empezar';
-			return fail(400, { startError });
+			const known = err instanceof DownloadError || err instanceof TranscribeError;
+			return fail(400, { startError: known ? err.message : 'no pude empezar' });
 		}
 	},
 
-	save: async ({ request }) => {
+	transcribeFile: async ({ request }) => {
 		const data = await request.formData();
-		const jobId = z.string().uuid().safeParse(String(data.get('jobId') ?? ''));
-		if (!jobId.success) return fail(400, { saveError: 'job inválido' });
-		const id = jobId.data;
-		return saveAction(resolveJobFile(id), {
-			cleanupDir: join(toolDir('downloads'), id),
-			onSaved: (dest) => updateJob(id, { output_path: dest })
-		});
-	}
+		const file = data.get('file');
+		const model = z.enum(TRANSCRIBE_MODELS).safeParse(data.get('model') ?? 'gpt-transcribe');
+		if (!model.success) return fail(400, { fileError: 'modelo inválido' });
+		if (!(file instanceof File) || file.size === 0) {
+			return fail(400, { fileError: 'soltá un audio o video' });
+		}
+		try {
+			const buf = new Uint8Array(await file.arrayBuffer());
+			return { transcriptJobId: startTranscribe(buf, file.name, model.data).id };
+		} catch (err) {
+			return fail(400, { fileError: err instanceof TranscribeError ? err.message : 'no pude empezar' });
+		}
+	},
+
+	save: async ({ request }) => saveJob(await request.formData(), 'downloads', resolveJobFile),
+
+	saveTranscript: async ({ request }) =>
+		saveJob(await request.formData(), 'transcribe', resolveTranscriptFile)
 };

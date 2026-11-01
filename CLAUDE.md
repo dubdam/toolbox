@@ -102,7 +102,7 @@ src/
     download/
     compress/
     markdown/
-    transcribe/
+    transcribe/        # solo SSE y texto; la pantalla vive en download/
     metadata/
     urls/
     clipboard/
