@@ -1,3 +1,5 @@
+import { formatClock } from './cut-time';
+
 export interface SubtitleInfo {
 	language?: string | null;
 	subtitles?: Record<string, unknown> | null;
@@ -57,41 +59,65 @@ function decodeEntities(text: string): string {
 const PARAGRAPH_SOFT = 500;
 const PARAGRAPH_HARD = 900;
 
+/** A piece of transcript and the second it starts at. */
+export interface TimedText {
+	start: number;
+	text: string;
+}
+
 /** Joins caption rows into prose: a paragraph ends at a sentence once it is long enough. */
-function toParagraphs(rows: string[]): string {
-	const paragraphs: string[] = [];
-	let current = '';
+function toParagraphs(rows: TimedText[]): TimedText[] {
+	const paragraphs: TimedText[] = [];
+	let current: TimedText | null = null;
 	for (const row of rows) {
-		for (const word of row.split(' ')) {
-			current = current ? `${current} ${word}` : word;
+		for (const word of row.text.split(' ')) {
+			if (!word) continue;
+			current = current ? { start: current.start, text: `${current.text} ${word}` } : { start: row.start, text: word };
 			const sentenceEnd = /[.?!…]["')\]]?$/.test(word);
-			if ((sentenceEnd && current.length >= PARAGRAPH_SOFT) || current.length >= PARAGRAPH_HARD) {
+			if ((sentenceEnd && current.text.length >= PARAGRAPH_SOFT) || current.text.length >= PARAGRAPH_HARD) {
 				paragraphs.push(current);
-				current = '';
+				current = null;
 			}
 		}
 	}
 	if (current) paragraphs.push(current);
-	return paragraphs.join('\n\n');
+	return paragraphs;
+}
+
+/** Plain prose, or each paragraph prefixed with `[m:ss]` (the format Recortar accepts). */
+export function formatTranscript(rows: TimedText[], withTimes: boolean): string {
+	return toParagraphs(rows)
+		.map((p) => (withTimes ? `[${formatClock(p.start)}] ${p.text}` : p.text))
+		.join('\n\n');
+}
+
+function vttSeconds(stamp: string): number {
+	const parts = stamp.trim().split(':').map(Number);
+	return parts.reduce((acc, n) => acc * 60 + n, 0);
 }
 
 /**
- * WebVTT to plain text. YouTube auto captions repeat each line across rolling cues,
+ * WebVTT cues as rows. YouTube auto captions repeat each line across rolling cues,
  * so a line emitted in the last few rows is skipped.
  */
-export function vttToText(vtt: string): string {
-	const rows: string[] = [];
+export function parseVtt(vtt: string): TimedText[] {
+	const rows: TimedText[] = [];
 	for (const block of vtt.replace(/\r/g, '').split(/\n{2,}/)) {
 		const lines = block.split('\n');
 		const cueAt = lines.findIndex((r) => r.includes('-->'));
 		if (cueAt === -1) continue;
+		const start = vttSeconds(lines[cueAt]!.split('-->')[0]!);
 		for (const line of lines.slice(cueAt + 1)) {
 			const text = decodeEntities(line.replace(/<[^>]*>/g, ''))
 				.replace(/\s+/g, ' ')
 				.trim();
-			if (!text || rows.slice(-3).includes(text)) continue;
-			rows.push(text);
+			if (!text || rows.slice(-3).some((r) => r.text === text)) continue;
+			rows.push({ start, text });
 		}
 	}
-	return toParagraphs(rows);
+	return rows;
+}
+
+export function vttToText(vtt: string, withTimes = false): string {
+	return formatTranscript(parseVtt(vtt), withTimes);
 }

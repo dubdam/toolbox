@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { pickSubtitle, vttToText } from './subtitles';
+import { formatTranscript, pickSubtitle, vttToText } from './subtitles';
 
 describe('pickSubtitle', () => {
 	test('manual in the video language wins', () => {
@@ -112,5 +112,37 @@ describe('vttToText', () => {
 		const paragraphs = vttToText(['WEBVTT', ...cues].join('\n\n')).split('\n\n');
 		expect(paragraphs.length).toBeGreaterThan(1);
 		for (const p of paragraphs.slice(0, -1)) expect(p).toMatch(/\.$/);
+	});
+
+	test('prefixes each paragraph with the time it starts', () => {
+		const vtt = [
+			'WEBVTT',
+			'',
+			'00:00:01.200 --> 00:00:03.000',
+			'Primera parte.',
+			'',
+			'01:02:05.000 --> 01:02:07.000',
+			'Otra cosa.'
+		].join('\n');
+		expect(vttToText(vtt, true)).toBe('[0:01] Primera parte. Otra cosa.');
+	});
+});
+
+describe('formatTranscript', () => {
+	test('a new paragraph carries the start of its first piece', () => {
+		const long = 'palabra '.repeat(70).trim() + '.';
+		const text = formatTranscript(
+			[
+				{ start: 0, text: long },
+				{ start: 75.4, text: 'Sigue acá.' },
+				{ start: 3725, text: 'Y termina.' }
+			],
+			true
+		);
+		expect(text.split('\n\n').map((p) => p.slice(0, p.indexOf(']') + 1))).toEqual(['[0:00]', '[1:15]']);
+	});
+
+	test('without times it is plain prose', () => {
+		expect(formatTranscript([{ start: 10, text: 'Hola.' }], false)).toBe('Hola.');
 	});
 });

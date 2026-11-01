@@ -23,6 +23,7 @@
 	let kind = $state<'video' | 'audio' | 'none'>('video');
 	let alsoTranscript = $state(false);
 	let source = $state<'subs' | 'openai'>('subs');
+	let withTimes = $state(false);
 	let dragging = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let fileName = $state('');
@@ -76,18 +77,37 @@
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
+{#snippet timesToggle()}
+	<label class="flex items-start gap-2 text-sm">
+		<input type="checkbox" name="times" bind:checked={withTimes} class="mt-1" />
+		<span>
+			Incluir marcas de tiempo
+			<span class="text-muted-foreground block text-xs">
+				Cada párrafo empieza con el minuto, por ejemplo [12:34]. Sirve para pegarlo en Recortar.
+			</span>
+		</span>
+	</label>
+{/snippet}
+
 {#snippet modelPicker()}
-	<div class="space-y-2">
-		<Label>Modelo de OpenAI</Label>
-		<div class="flex flex-wrap gap-4 text-sm">
-			{#each TRANSCRIBE_MODELS as m (m)}
-				<label class="flex items-center gap-2">
-					<input type="radio" name="model" value={m} checked={m === 'gpt-transcribe'} />
-					{TRANSCRIBE_MODEL_LABELS[m]}
-				</label>
-			{/each}
+	{#if withTimes}
+		<p class="text-muted-foreground text-xs">
+			Con marcas de tiempo, OpenAI transcribe con Whisper: gpt-transcribe no da los tiempos.
+		</p>
+		<input type="hidden" name="model" value="whisper-1" />
+	{:else}
+		<div class="space-y-2">
+			<Label>Modelo de OpenAI</Label>
+			<div class="flex flex-wrap gap-4 text-sm">
+				{#each TRANSCRIBE_MODELS as m (m)}
+					<label class="flex items-center gap-2">
+						<input type="radio" name="model" value={m} checked={m === 'gpt-transcribe'} />
+						{TRANSCRIBE_MODEL_LABELS[m]}
+					</label>
+				{/each}
+			</div>
 		</div>
-	</div>
+	{/if}
 {/snippet}
 
 <div class="mb-6 space-y-1">
@@ -219,6 +239,7 @@
 						</span>
 					</label>
 				</div>
+				{@render timesToggle()}
 				{#if data.hasOpenAI}
 					{@render modelPicker()}
 				{/if}
@@ -270,6 +291,7 @@
 			/>
 		</label>
 
+		{@render timesToggle()}
 		{@render modelPicker()}
 
 		<Button type="submit" disabled={!data.hasOpenAI}>Transcribir</Button>

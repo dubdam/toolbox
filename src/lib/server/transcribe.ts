@@ -8,7 +8,13 @@ import { containedIn } from './safe-name';
 import { wasSavedHere, windowsSafeName } from './save-dialog';
 import { ensureStorage, toolDir } from './storage';
 import { allowedDownloadUrl } from '$lib/download-url';
-import { pickSubtitle, vttToText, type SubtitleInfo, type SubtitlePick } from '$lib/subtitles';
+import {
+	formatTranscript,
+	pickSubtitle,
+	vttToText,
+	type SubtitleInfo,
+	type SubtitlePick
+} from '$lib/subtitles';
 import type { TranscribeModel } from '$lib/transcribe-models';
 
 const MAX_BYTES = 24 * 1024 * 1024;
@@ -87,6 +93,7 @@ async function transcribeWithOpenAI(
 	src: string,
 	stem: string,
 	model: TranscribeModel,
+	withTimes: boolean,
 	forceExtract: boolean
 ): Promise<void> {
 	const key = openaiApiKey();
@@ -108,11 +115,25 @@ async function transcribeWithOpenAI(
 		);
 	}
 
-	updateJob(jobId, { status: 'running', progress: 60, message: `enviando a ${model}…` });
-
 	const client = new OpenAI({ apiKey: key });
 	const filename = audioPath.endsWith('.mp3') ? 'audio.mp3' : basename(audioPath);
 	const file = await toFile(createReadStream(audioPath), filename);
+
+	if (withTimes) {
+		// gpt-transcribe only answers json/text; whisper-1 is the model that returns segments.
+		updateJob(jobId, { status: 'running', progress: 60, message: 'enviando a whisper-1 (con tiempos)…' });
+		const res = await client.audio.transcriptions.create({
+			file,
+			model: 'whisper-1',
+			response_format: 'verbose_json',
+			timestamp_granularities: ['segment']
+		});
+		const rows = (res.segments ?? []).map((seg) => ({ start: seg.start, text: seg.text.trim() }));
+		writeTranscript(jobId, dir, stem, formatTranscript(rows, true), 'whisper-1 con tiempos');
+		return;
+	}
+
+	updateJob(jobId, { status: 'running', progress: 60, message: `enviando a ${model}…` });
 	const res = await client.audio.transcriptions.create({
 		file,
 		model,
@@ -134,7 +155,8 @@ function track(job: Job, run: () => Promise<void>): Job {
 export function startTranscribe(
 	buf: Uint8Array,
 	originalName: string,
-	model: TranscribeModel
+	model: TranscribeModel,
+	withTimes: boolean
 ): Job {
 	if (!openaiApiKey()) {
 		throw new TranscribeError('falta OPENAI_API_KEY en .env');
@@ -148,7 +170,7 @@ export function startTranscribe(
 	writeFileSync(src, buf);
 	updateJob(job.id, { status: 'queued', message: 'en cola', progress: 5 });
 	const stem = basename(originalName, extname(originalName));
-	return track(job, () => transcribeWithOpenAI(job.id, dir, src, stem, model, false));
+	return track(job, () => transcribeWithOpenAI(job.id, dir, src, stem, model, withTimes, false));
 }
 
 /** `subs`: the video's own subtitles when there are any, OpenAI otherwise. */
@@ -173,7 +195,8 @@ async function fetchSubtitles(
 	ytdlp: string,
 	url: string,
 	dir: string,
-	pick: SubtitlePick
+	pick: SubtitlePick,
+	withTimes: boolean
 ): Promise<string> {
 	const { code } = await runCli([
 		ytdlp,
@@ -190,7 +213,7 @@ async function fetchSubtitles(
 	]);
 	const vtt = findFile(dir, (n) => n.endsWith('.vtt'));
 	if (code !== 0 || !vtt) return '';
-	return vttToText(readFileSync(vtt, 'utf8'));
+	return vttToText(readFileSync(vtt, 'utf8'), withTimes);
 }
 
 async function downloadAudio(ytdlp: string, url: string, dir: string): Promise<string> {
@@ -210,7 +233,8 @@ async function runTranscribeUrl(
 	jobId: string,
 	url: string,
 	source: TranscriptSource,
-	model: TranscribeModel
+	model: TranscribeModel,
+	withTimes: boolean
 ): Promise<void> {
 	const ytdlp = ytdlpPath();
 	if (!ytdlp) throw new TranscribeError('no está yt-dlp en PATH');
@@ -224,7 +248,7 @@ async function runTranscribeUrl(
 		const pick = pickSubtitle(info);
 		if (pick) {
 			updateJob(jobId, { progress: 30, message: 'bajando subtítulos…' });
-			const text = await fetchSubtitles(ytdlp, url, dir, pick);
+			const text = await fetchSubtitles(ytdlp, url, dir, pick, withTimes);
 			if (text) {
 				writeTranscript(jobId, dir, stem, text, pick.auto ? 'subtítulos automáticos' : 'subtítulos');
 				return;
@@ -238,13 +262,14 @@ async function runTranscribeUrl(
 
 	updateJob(jobId, { progress: 20, message: 'bajando el audio…' });
 	const src = await downloadAudio(ytdlp, url, dir);
-	await transcribeWithOpenAI(jobId, dir, src, stem, model, true);
+	await transcribeWithOpenAI(jobId, dir, src, stem, model, withTimes, true);
 }
 
 export function startTranscribeUrl(
 	rawUrl: string,
 	source: TranscriptSource,
-	model: TranscribeModel
+	model: TranscribeModel,
+	withTimes: boolean
 ): Job {
 	const url = allowedDownloadUrl(rawUrl);
 	if (!url) throw new TranscribeError('solo URLs de YouTube o X (https)');
@@ -254,7 +279,7 @@ export function startTranscribeUrl(
 	const job = createJob('transcribe');
 	mkdirSync(join(toolDir('transcribe'), job.id), { recursive: true });
 	updateJob(job.id, { status: 'queued', message: 'en cola', progress: 5 });
-	return track(job, () => runTranscribeUrl(job.id, url.toString(), source, model));
+	return track(job, () => runTranscribeUrl(job.id, url.toString(), source, model, withTimes));
 }
 
 export function resolveTranscriptFile(jobId: string): string | null {

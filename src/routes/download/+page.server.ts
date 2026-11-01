@@ -20,6 +20,7 @@ const startSchema = z.object({
 	kind: z.enum(['video', 'audio', 'none']),
 	quality: z.enum(VIDEO_QUALITIES).catch('best'),
 	transcript: z.literal('on').optional(),
+	times: z.literal('on').optional(),
 	source: z.enum(['subs', 'openai']).catch('subs'),
 	model: z.enum(TRANSCRIBE_MODELS).catch('gpt-transcribe')
 });
@@ -50,10 +51,12 @@ export const actions = {
 		if (!parsed.success) {
 			return fail(400, { startError: parsed.error.issues[0]?.message ?? 'formulario inválido' });
 		}
-		const { url, kind, quality, source, model } = parsed.data;
-		const wantsTranscript = kind === 'none' || parsed.data.transcript === 'on';
+		const { url, kind, quality, source, model, transcript, times } = parsed.data;
+		const wantsTranscript = kind === 'none' || transcript === 'on';
 		try {
-			const transcriptJobId = wantsTranscript ? startTranscribeUrl(url, source, model).id : null;
+			const transcriptJobId = wantsTranscript
+				? startTranscribeUrl(url, source, model, times === 'on').id
+				: null;
 			const jobId = kind === 'none' ? null : startDownload(url, kind, quality).id;
 			return { jobId, transcriptJobId };
 		} catch (err) {
@@ -72,7 +75,8 @@ export const actions = {
 		}
 		try {
 			const buf = new Uint8Array(await file.arrayBuffer());
-			return { transcriptJobId: startTranscribe(buf, file.name, model.data).id };
+			const withTimes = data.get('times') === 'on';
+			return { transcriptJobId: startTranscribe(buf, file.name, model.data, withTimes).id };
 		} catch (err) {
 			return fail(400, { fileError: err instanceof TranscribeError ? err.message : 'no pude empezar' });
 		}
