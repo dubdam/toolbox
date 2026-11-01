@@ -1,56 +1,29 @@
 import { fail } from '@sveltejs/kit';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, extname, join, resolve } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { revealInExplorer } from '$lib/server/reveal';
-import { containedIn } from '$lib/server/safe-name';
+import { saveAction, windowsSafeName } from '$lib/server/save-dialog';
 import { ensureStorage, toolDir } from '$lib/server/storage';
-
-const nameSchema = z
-	.string()
-	.min(1)
-	.max(200)
-	.regex(/^[a-zA-Z0-9._-]+$/);
 
 const contentSchema = z.string();
 
-function uniqueName(dir: string, name: string): string {
-	const givenExt = extname(name);
-	const ext = givenExt || '.md';
-	const stem = (givenExt ? name.slice(0, -givenExt.length) : name) || 'nota';
-	let candidate = `${stem}${ext}`;
-	if (!/\.(md|markdown)$/i.test(candidate)) candidate = `${candidate}.md`;
-	let n = 2;
-	while (existsSync(join(dir, candidate))) {
-		candidate = `${stem}-${n}${ext}`;
-		n += 1;
-	}
-	return candidate;
+function markdownName(raw: string): string {
+	const name = windowsSafeName(basename(raw.trim()) || 'nota');
+	return /\.(md|markdown)$/i.test(name) ? name : `${name}.md`;
 }
 
 export const actions = {
 	save: async ({ request }) => {
 		const data = await request.formData();
 		const contentParsed = contentSchema.safeParse(data.get('content'));
-		if (!contentParsed.success) return fail(400, { message: 'contenido inválido' });
-		const rawName = String(data.get('name') ?? 'nota.md');
-		const safe = basename(rawName).replace(/[^a-zA-Z0-9._-]+/g, '-') || 'nota.md';
+		if (!contentParsed.success) return fail(400, { saveError: 'contenido inválido' });
+		const name = markdownName(String(data.get('name') ?? 'nota.md'));
 		ensureStorage();
-		const dir = toolDir('markdown');
+		const dir = join(toolDir('markdown'), randomUUID());
 		mkdirSync(dir, { recursive: true });
-		const outputName = uniqueName(dir, safe);
-		writeFileSync(join(dir, outputName), contentParsed.data, 'utf8');
-		return { savedAs: outputName };
-	},
-
-	reveal: async ({ request }) => {
-		const data = await request.formData();
-		const parsed = nameSchema.safeParse(data.get('name'));
-		if (!parsed.success) return fail(400, { message: 'nombre inválido' });
-		const dir = resolve(toolDir('markdown'));
-		const target = resolve(join(dir, basename(parsed.data)));
-		if (!containedIn(dir, target)) return fail(400, { message: 'nombre inválido' });
-		revealInExplorer(target);
-		return {};
+		const draft = join(dir, name);
+		writeFileSync(draft, contentParsed.data, 'utf8');
+		return saveAction(draft, { cleanupDir: dir });
 	}
 };

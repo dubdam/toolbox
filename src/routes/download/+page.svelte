@@ -8,7 +8,7 @@
 	import { Label } from '$lib/components/ui/label/index.js';
 	import { Progress } from '$lib/components/ui/progress/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
-	import FolderIcon from '@lucide/svelte/icons/folder';
+	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import type { ActionData } from './$types';
 
 	const tool = toolBySlug('download')!;
@@ -44,7 +44,7 @@
 	<div class="flex flex-wrap gap-2 pt-2">
 		<Badge variant="outline">el server sale a internet</Badge>
 		<Badge variant="outline">yt-dlp + ffmpeg</Badge>
-		<Badge variant="outline">sale en storage/downloads</Badge>
+		<Badge variant="outline">al terminar elegís dónde guardar</Badge>
 	</div>
 </div>
 
@@ -125,12 +125,6 @@
 		<Alert.Description>{form.startError}</Alert.Description>
 	</Alert.Root>
 {/if}
-{#if form?.revealError}
-	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No pude abrir el explorador</Alert.Title>
-		<Alert.Description>{form.revealError}</Alert.Description>
-	</Alert.Root>
-{/if}
 
 {#if job}
 	<div class="mt-8 space-y-3">
@@ -143,16 +137,11 @@
 			</Alert.Root>
 		{/if}
 		{#if done && jobId}
-			<div class="flex flex-wrap gap-2">
-				<Button size="sm" href="/download/file/{jobId}">Bajar archivo</Button>
-				<form method="POST" action="?/reveal" use:enhance>
-					<input type="hidden" name="jobId" value={jobId} />
-					<Button size="sm" variant="outline" type="submit">
-						<FolderIcon />
-						Mostrar en el explorador
-					</Button>
-				</form>
-			</div>
+			{#key jobId}
+				<div class="flex flex-wrap items-center gap-2">
+					<SaveAsButton fields={{ jobId }} auto />
+				</div>
+			{/key}
 		{/if}
 	</div>
 {/if}

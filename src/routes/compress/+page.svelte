@@ -5,7 +5,7 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
-	import FolderIcon from '@lucide/svelte/icons/folder';
+	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import type { ActionData } from './$types';
 
@@ -55,7 +55,7 @@
 	<div class="flex flex-wrap gap-2 pt-2">
 		<Badge variant="secondary">offline</Badge>
 		<Badge variant="outline">PNG / JPG</Badge>
-		<Badge variant="outline">sale en storage/compress</Badge>
+		<Badge variant="outline">elegís dónde guardar</Badge>
 	</div>
 </div>
 
@@ -133,15 +133,8 @@
 						-{savings(item.originalBytes, item.outputBytes)}
 					</Badge>
 				</Card.Content>
-				<Card.Footer class="flex flex-wrap gap-2">
-					<Button size="sm" href="/compress/file/{item.outputName}">Bajar</Button>
-					<form method="POST" action="?/reveal">
-						<input type="hidden" name="name" value={item.outputName} />
-						<Button size="sm" variant="outline" type="submit">
-							<FolderIcon />
-							Mostrar en el explorador
-						</Button>
-					</form>
+				<Card.Footer class="flex flex-wrap items-center gap-2">
+					<SaveAsButton fields={{ name: item.outputName }} />
 				</Card.Footer>
 			</Card.Root>
 		{/each}

@@ -1,9 +1,11 @@
 import { fail } from '@sveltejs/kit';
-import { basename } from 'node:path';
+import { join } from 'node:path';
 import { z } from 'zod';
 import type { CutKind } from '$lib/cut';
-import { CutError, resolveCutFile, saveProbe, startCut } from '$lib/server/cut';
-import { revealInExplorer } from '$lib/server/reveal';
+import { CutError, discardUpload, resolveCutFile, saveProbe, startCut } from '$lib/server/cut';
+import { updateJob } from '$lib/server/jobs';
+import { saveAction } from '$lib/server/save-dialog';
+import { toolDir } from '$lib/server/storage';
 
 const kindSchema = z.enum(['copy', 'mp3']);
 
@@ -44,13 +46,18 @@ export const actions = {
 		}
 	},
 
-	reveal: async ({ request }) => {
+	save: async ({ request }) => {
 		const data = await request.formData();
 		const jobId = z.string().uuid().safeParse(String(data.get('jobId') ?? ''));
-		if (!jobId.success) return fail(400, { revealError: 'job inválido' });
-		const target = resolveCutFile(jobId.data);
-		if (!target) return fail(400, { revealError: 'no encuentro el archivo' });
-		revealInExplorer(target);
-		return { revealed: basename(target) };
+		if (!jobId.success) return fail(400, { saveError: 'job inválido' });
+		const id = jobId.data;
+		const uploadId = z.string().uuid().safeParse(String(data.get('uploadId') ?? ''));
+		return saveAction(resolveCutFile(id), {
+			cleanupDir: join(toolDir('cut'), id),
+			onSaved: (dest) => {
+				updateJob(id, { output_path: dest });
+				if (uploadId.success) discardUpload(uploadId.data);
+			}
+		});
 	}
 };

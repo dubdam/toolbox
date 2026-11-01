@@ -115,7 +115,7 @@ v0 es exitosa si después de dos semanas esas pestañas de terceros no se abren 
 - Markdown: **ByteMD** (v1, `bytemd` + `@bytemd/plugin-gfm` + highlight). Visor y editor. No Milkdown, no Carta. HashMD (v2) cuando esté estable.
 - Motores: tabla de arriba. ffmpeg es cimiento transversal, no accesorio del downloader.
 - Transcripción: **no corre un modelo en esta PC**. API OpenAI. Default `gpt-transcribe`, Whisper (`whisper-1`) como opción. El audio sale a OpenAI; es la excepción al principio “el archivo no sale”.
-- Salida: `toolbox/storage/`, gitignored, una subcarpeta por tool. La UI muestra la carpeta en el explorador; “guardar una copia” es extra. `OUTPUT_DIR` en `.env` queda para después.
+- Salida: el resultado final se guarda con el diálogo **“Guardar como” de Windows** (lo abre el server local, no el browser). En descargas, transcripciones, recortes y strip de metadatos se abre solo al terminar; en el compresor y markdown, con un botón. Arranca en la última carpeta usada (default `H:\Downloads`). `toolbox/storage/` queda como taller: archivos intermedios, descartables. Sin pantalla de ajustes ni `OUTPUT_DIR`.
 - Sin auth en v0. La puerta es `127.0.0.1`, no una contraseña. Si algún día escucha en LAN o VPS, se reabre esta decisión.
 
 ## Decisiones abiertas

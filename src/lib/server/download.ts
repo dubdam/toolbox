@@ -9,6 +9,7 @@ import {
 } from '$lib/download-url';
 import { createJob, getJob, updateJob, type Job } from './jobs';
 import { detectBinaries } from './binaries';
+import { wasSavedHere } from './save-dialog';
 import { ensureStorage, toolDir } from './storage';
 
 export type DownloadKind = 'video' | 'audio';
@@ -73,7 +74,7 @@ async function runDownload(
 		ytdlp,
 		'--no-playlist',
 		'--newline',
-		'--restrict-filenames',
+		'--windows-filenames',
 		'--no-mtime',
 		'-o',
 		join(outDir, '%(title).80s.%(ext)s')
@@ -126,7 +127,7 @@ export function resolveJobFile(jobId: string): string | null {
 	if (!job?.output_path || job.tool !== 'download') return null;
 	const dir = resolve(join(toolDir('downloads'), jobId));
 	const target = resolve(job.output_path);
-	if (!containedIn(dir, target)) return null;
+	if (!containedIn(dir, target) && !wasSavedHere(target)) return null;
 	if (!existsSync(target)) return null;
 	return target;
 }

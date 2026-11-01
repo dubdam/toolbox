@@ -42,7 +42,9 @@ Si un binario no está, esa tool muestra el error y cómo instalarlo. Las otras 
 
 ## Salida
 
-`storage/` en la raíz del proyecto, gitignored, una subcarpeta por tool (`downloads/`, `compress/`, `transcribe/`, `metadata/`, `cut/`, …). La UI tiene “mostrar en el explorador”. No streamear videos enormes por el diálogo de descargas del browser como camino principal.
+El usuario elige dónde va cada resultado con el diálogo “Guardar como” de Windows: `src/lib/server/save-dialog.ts` (PowerShell `SaveFileDialog`, valores por env vars, nunca interpolados) + `$lib/components/SaveAsButton.svelte` + acción `save` en cada página. Arranca en la última carpeta usada (default `H:\Downloads`).
+
+`storage/` en la raíz del proyecto, gitignored, es el taller: una subcarpeta por tool (`downloads/`, `compress/`, `transcribe/`, `metadata/`, `cut/`, …) con archivos intermedios y la copia de trabajo. No streamear videos enormes por el diálogo de descargas del browser.
 
 ## Despliegue
 

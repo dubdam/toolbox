@@ -9,7 +9,7 @@
 	import { Progress } from '$lib/components/ui/progress/index.js';
 	import { Textarea } from '$lib/components/ui/textarea/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
-	import FolderIcon from '@lucide/svelte/icons/folder';
+	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import type { ActionData } from './$types';
 
 	const tool = toolBySlug('transcribe')!;
@@ -141,12 +141,6 @@
 		<Alert.Description>{form.startError}</Alert.Description>
 	</Alert.Root>
 {/if}
-{#if form && 'revealError' in form && form.revealError}
-	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No pude abrir el explorador</Alert.Title>
-		<Alert.Description>{form.revealError}</Alert.Description>
-	</Alert.Root>
-{/if}
 
 {#if job}
 	<div class="mt-8 space-y-3">
@@ -160,16 +154,11 @@
 		{/if}
 		{#if done && jobId}
 			<Textarea value={transcript} rows={12} readonly class="font-mono text-sm" />
-			<div class="flex flex-wrap gap-2">
-				<Button size="sm" href="/transcribe/file/{jobId}">Bajar .txt</Button>
-				<form method="POST" action="?/reveal" use:enhance>
-					<input type="hidden" name="jobId" value={jobId} />
-					<Button size="sm" variant="outline" type="submit">
-						<FolderIcon />
-						Mostrar en el explorador
-					</Button>
-				</form>
-			</div>
+			{#key jobId}
+				<div class="flex flex-wrap items-center gap-2">
+					<SaveAsButton fields={{ jobId }} auto label="Guardar .txt como…" />
+				</div>
+			{/key}
 		{/if}
 	</div>
 {/if}

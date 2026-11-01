@@ -1,8 +1,9 @@
 import { fail } from '@sveltejs/kit';
+import { existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { compressImage, CompressError, type CompressOk } from '$lib/server/compress';
-import { revealInExplorer } from '$lib/server/reveal';
+import { saveAction } from '$lib/server/save-dialog';
 import { containedIn } from '$lib/server/safe-name';
 import { toolDir } from '$lib/server/storage';
 
@@ -53,14 +54,13 @@ export const actions = {
 		return { results, errors };
 	},
 
-	reveal: async ({ request }) => {
+	save: async ({ request }) => {
 		const data = await request.formData();
 		const parsed = nameSchema.safeParse(data.get('name'));
-		if (!parsed.success) return fail(400, { message: 'nombre inválido' });
+		if (!parsed.success) return fail(400, { saveError: 'nombre inválido' });
 		const dir = resolve(toolDir('compress'));
 		const target = resolve(join(dir, basename(parsed.data)));
-		if (!containedIn(dir, target)) return fail(400, { message: 'nombre inválido' });
-		revealInExplorer(target);
-		return {};
+		if (!containedIn(dir, target)) return fail(400, { saveError: 'nombre inválido' });
+		return saveAction(existsSync(target) ? target : null);
 	}
 };

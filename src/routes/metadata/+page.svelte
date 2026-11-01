@@ -4,7 +4,7 @@
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
-	import FolderIcon from '@lucide/svelte/icons/folder';
+	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import type { ActionData } from './$types';
 
@@ -140,18 +140,13 @@
 			</p>
 		{/if}
 
-		<div class="flex flex-wrap gap-2">
-			<Button size="sm" variant="outline" href="/metadata/file/{encodeURIComponent(result.storedName)}">
-				Bajar
-			</Button>
-			<form method="POST" action="?/reveal" use:enhance>
-				<input type="hidden" name="name" value={result.storedName} />
-				<Button size="sm" variant="outline" type="submit">
-					<FolderIcon />
-					Mostrar en el explorador
-				</Button>
-			</form>
-		</div>
+		{#if form?.stripped}
+			{#key result.storedName}
+				<div class="flex flex-wrap items-center gap-2">
+					<SaveAsButton fields={{ name: result.storedName }} auto label="Guardar limpio como…" />
+				</div>
+			{/key}
+		{/if}
 
 		{#if !result.fields.length}
 			<p class="text-muted-foreground text-sm">No encontré tags. El archivo puede no tener metadatos.</p>

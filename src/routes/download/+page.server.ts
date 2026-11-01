@@ -1,9 +1,11 @@
 import { fail } from '@sveltejs/kit';
-import { basename } from 'node:path';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { VIDEO_QUALITIES } from '$lib/download-url';
 import { DownloadError, resolveJobFile, startDownload, type DownloadKind } from '$lib/server/download';
-import { revealInExplorer } from '$lib/server/reveal';
+import { updateJob } from '$lib/server/jobs';
+import { saveAction } from '$lib/server/save-dialog';
+import { toolDir } from '$lib/server/storage';
 
 const kindSchema = z.enum(['video', 'audio']);
 const qualitySchema = z.enum(VIDEO_QUALITIES);
@@ -25,13 +27,14 @@ export const actions = {
 		}
 	},
 
-	reveal: async ({ request }) => {
+	save: async ({ request }) => {
 		const data = await request.formData();
 		const jobId = z.string().uuid().safeParse(String(data.get('jobId') ?? ''));
-		if (!jobId.success) return fail(400, { revealError: 'job inválido' });
-		const target = resolveJobFile(jobId.data);
-		if (!target) return fail(400, { revealError: 'no encuentro el archivo' });
-		revealInExplorer(target);
-		return { revealed: basename(target) };
+		if (!jobId.success) return fail(400, { saveError: 'job inválido' });
+		const id = jobId.data;
+		return saveAction(resolveJobFile(id), {
+			cleanupDir: join(toolDir('downloads'), id),
+			onSaved: (dest) => updateJob(id, { output_path: dest })
+		});
 	}
 };

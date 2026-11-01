@@ -1,8 +1,11 @@
 import { fail } from '@sveltejs/kit';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { TRANSCRIBE_MODELS } from '$lib/transcribe-models';
 import { startTranscribe, TranscribeError, resolveTranscriptFile } from '$lib/server/transcribe';
-import { revealInExplorer } from '$lib/server/reveal';
+import { updateJob } from '$lib/server/jobs';
+import { saveAction } from '$lib/server/save-dialog';
+import { toolDir } from '$lib/server/storage';
 import { openaiApiKey } from '$lib/server/env';
 
 const modelSchema = z.enum(TRANSCRIBE_MODELS);
@@ -29,13 +32,14 @@ export const actions = {
 		}
 	},
 
-	reveal: async ({ request }) => {
+	save: async ({ request }) => {
 		const data = await request.formData();
 		const jobId = z.string().uuid().safeParse(String(data.get('jobId') ?? ''));
-		if (!jobId.success) return fail(400, { revealError: 'job inválido' });
-		const target = resolveTranscriptFile(jobId.data);
-		if (!target) return fail(400, { revealError: 'no encuentro el transcript' });
-		revealInExplorer(target);
-		return {};
+		if (!jobId.success) return fail(400, { saveError: 'job inválido' });
+		const id = jobId.data;
+		return saveAction(resolveTranscriptFile(id), {
+			cleanupDir: join(toolDir('transcribe'), id),
+			onSaved: (dest) => updateJob(id, { output_path: dest })
+		});
 	}
 };

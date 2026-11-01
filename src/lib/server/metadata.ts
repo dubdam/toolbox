@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import exifr from 'exifr';
 import sharp from 'sharp';
@@ -238,6 +238,7 @@ export async function stripStored(storedName: string): Promise<InspectResult> {
 		throw new MetadataError('no hay forma de strippear este archivo (instalá exiftool)');
 	}
 
+	rmSync(src, { force: true });
 	const cleaned = new Uint8Array(await Bun.file(dest).bytes());
 	const rest = await readFields(dest, cleaned, destName);
 	return { storedName: destName, ...rest };

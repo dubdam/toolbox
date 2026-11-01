@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { basename, extname, join, resolve } from 'node:path';
 import { formatFfmpegTime, parseTime } from '$lib/cut-time';
@@ -6,6 +6,7 @@ import type { CutKind, ProbeOk } from '$lib/cut';
 import { createJob, getJob, updateJob, type Job } from './jobs';
 import { detectBinaries } from './binaries';
 import { containedIn } from './safe-name';
+import { wasSavedHere } from './save-dialog';
 import { ensureStorage, toolDir } from './storage';
 
 export type { CutKind, ProbeOk };
@@ -144,6 +145,17 @@ export function inboxFile(uploadId: string): string | null {
 	const target = resolve(join(dir, files[0]!));
 	if (!containedIn(dir, target)) return null;
 	return target;
+}
+
+export function discardUpload(uploadId: string): void {
+	const root = resolve(join(toolDir('cut'), 'inbox'));
+	const dir = resolve(join(root, uploadId));
+	if (!containedIn(root, dir)) return;
+	try {
+		rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+	} catch {
+		// still open in the preview player; storage/ is disposable anyway
+	}
 }
 
 function uniquePath(dir: string, name: string): string {
@@ -290,6 +302,7 @@ export function resolveCutFile(jobId: string): string | null {
 	if (!job?.output_path || job.tool !== 'cut') return null;
 	const dir = resolve(join(toolDir('cut'), jobId));
 	const target = resolve(job.output_path);
-	if (!containedIn(dir, target) || !existsSync(target)) return null;
+	if (!containedIn(dir, target) && !wasSavedHere(target)) return null;
+	if (!existsSync(target)) return null;
 	return target;
 }

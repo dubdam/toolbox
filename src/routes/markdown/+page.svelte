@@ -1,19 +1,16 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { toolBySlug } from '$lib/tools';
 	import MdEditor from '$lib/components/MdEditor.svelte';
 	import { Badge } from '$lib/components/ui/badge/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
+	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
-	import FolderIcon from '@lucide/svelte/icons/folder';
+	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import { fixFlankingEmphasis, looksBrokenEmphasis, looksEscaped, unescapeMarkdown } from '$lib/md-unescape';
 	import { cleanClipboard } from '$lib/clipboard';
-	import type { ActionData } from './$types';
 
 	const tool = toolBySlug('markdown')!;
 
-	let { form }: { form: ActionData } = $props();
 	let value = $state('');
 	let filename = $state('nota.md');
 	let dragging = $state(false);
@@ -84,14 +81,6 @@
 		if (applyClipboard(dt)) event.preventDefault();
 	}
 
-	function download() {
-		const blob = new Blob([value], { type: 'text/markdown;charset=utf-8' });
-		const a = document.createElement('a');
-		a.href = URL.createObjectURL(blob);
-		a.download = filename.endsWith('.md') ? filename : `${filename}.md`;
-		a.click();
-		URL.revokeObjectURL(a.href);
-	}
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
@@ -164,29 +153,5 @@
 	<div class="w-48">
 		<Input bind:value={filename} aria-label="nombre de archivo" />
 	</div>
-	<form method="POST" action="?/save" use:enhance>
-		<input type="hidden" name="name" value={filename} />
-		<input type="hidden" name="content" value={value} />
-		<Button size="sm" type="submit">Guardar en storage</Button>
-	</form>
-	<Button size="sm" variant="outline" type="button" onclick={download}>Bajar .md</Button>
-	{#if form?.savedAs}
-		<form method="POST" action="?/reveal">
-			<input type="hidden" name="name" value={form.savedAs} />
-			<Button size="sm" variant="outline" type="submit">
-				<FolderIcon />
-				Mostrar en el explorador
-			</Button>
-		</form>
-	{/if}
+	<SaveAsButton fields={{ name: filename, content: value }} />
 </div>
-
-{#if form?.savedAs}
-	<p class="text-muted-foreground mt-3 text-sm">Guardado como {form.savedAs}</p>
-{/if}
-{#if form?.message}
-	<Alert.Root variant="destructive" class="mt-4">
-		<Alert.Title>No pude guardar</Alert.Title>
-		<Alert.Description>{form.message}</Alert.Description>
-	</Alert.Root>
-{/if}

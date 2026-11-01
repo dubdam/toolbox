@@ -10,7 +10,7 @@
 	import { Label } from '$lib/components/ui/label/index.js';
 	import { Progress } from '$lib/components/ui/progress/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
-	import FolderIcon from '@lucide/svelte/icons/folder';
+	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import CrosshairIcon from '@lucide/svelte/icons/crosshair';
 	import PlayIcon from '@lucide/svelte/icons/play';
 	import type { ActionData } from './$types';
@@ -44,7 +44,7 @@
 	const rangeOk = $derived(
 		startSec != null && (endSec == null ? !endRaw.trim() : endSec > startSec)
 	);
-	const resultIsVideo = $derived(Boolean(upload?.hasVideo) && kind !== 'mp3');
+	let resultIsVideo = $state(false);
 
 	$effect(() => {
 		const id = jobId;
@@ -123,7 +123,7 @@
 	<div class="flex flex-wrap gap-2 pt-2">
 		<Badge variant="secondary">offline</Badge>
 		<Badge variant="outline">ffmpeg</Badge>
-		<Badge variant="outline">sale en storage/cut</Badge>
+		<Badge variant="outline">al terminar elegís dónde guardar</Badge>
 	</div>
 </div>
 
@@ -271,6 +271,7 @@
 					if (id) {
 						jobId = id;
 						job = null;
+						resultIsVideo = Boolean(upload?.hasVideo) && kind !== 'mp3';
 					}
 				}
 			};
@@ -360,12 +361,6 @@
 		<Alert.Description>{form.startError}</Alert.Description>
 	</Alert.Root>
 {/if}
-{#if form && 'revealError' in form && form.revealError}
-	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No pude abrir el explorador</Alert.Title>
-		<Alert.Description>{form.revealError}</Alert.Description>
-	</Alert.Root>
-{/if}
 
 {#if job}
 	<div class="mt-8 space-y-3">
@@ -390,17 +385,14 @@
 				{:else}
 					<audio src="/cut/file/{jobId}?inline=1" controls preload="metadata" class="w-full"></audio>
 				{/if}
+				<div class="flex flex-wrap items-center gap-2">
+					<SaveAsButton
+						fields={{ jobId, uploadId: upload?.uploadId ?? '' }}
+						auto
+						onsaved={() => (upload = null)}
+					/>
+				</div>
 			{/key}
-			<div class="flex flex-wrap gap-2">
-				<Button size="sm" href="/cut/file/{jobId}">Bajar archivo</Button>
-				<form method="POST" action="?/reveal" use:enhance>
-					<input type="hidden" name="jobId" value={jobId} />
-					<Button size="sm" variant="outline" type="submit">
-						<FolderIcon />
-						Mostrar en el explorador
-					</Button>
-				</form>
-			</div>
 		{/if}
 	</div>
 {/if}

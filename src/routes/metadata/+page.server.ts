@@ -1,7 +1,8 @@
 import { fail } from '@sveltejs/kit';
+import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { inspectFile, MetadataError, stripStored, type InspectResult } from '$lib/server/metadata';
-import { revealInExplorer } from '$lib/server/reveal';
+import { saveAction } from '$lib/server/save-dialog';
 import { containedIn, safeOutputName } from '$lib/server/safe-name';
 import { toolDir } from '$lib/server/storage';
 
@@ -37,14 +38,13 @@ export const actions = {
 		}
 	},
 
-	reveal: async ({ request }) => {
+	save: async ({ request }) => {
 		const data = await request.formData();
 		const name = safeOutputName(String(data.get('name') ?? ''));
-		if (!name) return fail(400, { message: 'nombre inválido' });
+		if (!name) return fail(400, { saveError: 'nombre inválido' });
 		const dir = resolve(toolDir('metadata'));
 		const target = resolve(join(dir, name));
-		if (!containedIn(dir, target)) return fail(400, { message: 'nombre inválido' });
-		revealInExplorer(target);
-		return {};
+		if (!containedIn(dir, target)) return fail(400, { saveError: 'nombre inválido' });
+		return saveAction(existsSync(target) ? target : null);
 	}
 };
