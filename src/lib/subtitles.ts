@@ -9,8 +9,6 @@ export interface SubtitlePick {
 	auto: boolean;
 }
 
-const PREFERRED = ['es', 'en'];
-
 function base(lang: string): string {
 	return lang.toLowerCase().split(/[-_]/)[0] ?? lang;
 }
@@ -20,30 +18,29 @@ function findLang(keys: string[], wanted: string): string | undefined {
 }
 
 /**
- * Manual subtitles beat auto captions. Within each, the video's own language wins
- * (auto captions in other languages are machine translations of it).
+ * Only subtitles in the language the video is spoken in; anything else is a translation.
+ * Null means "let OpenAI listen to the audio", which always yields the spoken language.
  */
 export function pickSubtitle(info: SubtitleInfo): SubtitlePick | null {
 	const manual = Object.keys(info.subtitles ?? {}).filter((k) => k !== 'live_chat');
 	const auto = Object.keys(info.automatic_captions ?? {});
+	// Videos with several audio tracks list one `-orig` per track.
+	const origs = auto.filter((k) => k.endsWith('-orig'));
 	const lang = info.language ?? null;
 
 	if (lang) {
 		const m = findLang(manual, lang);
 		if (m) return { lang: m, auto: false };
-	}
-	for (const p of PREFERRED) {
-		const m = findLang(manual, p);
-		if (m) return { lang: m, auto: false };
-	}
-	if (manual[0]) return { lang: manual[0], auto: false };
-
-	const orig = auto.find((k) => k.endsWith('-orig'));
-	if (orig) return { lang: orig, auto: true };
-	if (lang) {
-		const a = auto.find((k) => k === lang);
+		const o = origs.find((k) => base(k) === base(lang));
+		if (o) return { lang: o, auto: true };
+		const a = findLang(auto, lang);
 		if (a) return { lang: a, auto: true };
+		return null;
 	}
+
+	// Undeclared language: only trust an unambiguous original track.
+	if (origs.length === 1) return { lang: origs[0]!, auto: true };
+	if (origs.length === 0 && manual.length === 1) return { lang: manual[0]!, auto: false };
 	return null;
 }
 

@@ -12,10 +12,16 @@ describe('pickSubtitle', () => {
 		).toEqual({ lang: 'es-419', auto: false });
 	});
 
-	test('manual beats auto even in another language', () => {
+	test('a manual translation loses to auto captions in the spoken language', () => {
 		expect(
 			pickSubtitle({ language: 'de', subtitles: { en: [] }, automatic_captions: { 'de-orig': [] } })
-		).toEqual({ lang: 'en', auto: false });
+		).toEqual({ lang: 'de-orig', auto: true });
+	});
+
+	test('only translations available: leave it to OpenAI', () => {
+		expect(
+			pickSubtitle({ language: 'de', subtitles: { en: [] }, automatic_captions: { en: [], es: [] } })
+		).toBeNull();
 	});
 
 	test('ignores live chat', () => {
@@ -26,6 +32,29 @@ describe('pickSubtitle', () => {
 		expect(
 			pickSubtitle({ language: 'es', subtitles: {}, automatic_captions: { en: [], 'es-orig': [], es: [] } })
 		).toEqual({ lang: 'es-orig', auto: true });
+	});
+
+	test('several original tracks: the one in the declared language', () => {
+		expect(
+			pickSubtitle({
+				language: 'es-US',
+				subtitles: {},
+				automatic_captions: { 'ar-orig': [], ar: [], 'en-orig': [], 'pt-orig': [], 'es-orig': [], es: [] }
+			})
+		).toEqual({ lang: 'es-orig', auto: true });
+	});
+
+	test('several original tracks, no declared language: ambiguous, leave it to OpenAI', () => {
+		expect(
+			pickSubtitle({ automatic_captions: { 'ar-orig': [], 'es-orig': [], 'en-orig': [] } })
+		).toBeNull();
+	});
+
+	test('no declared language, a single original track', () => {
+		expect(pickSubtitle({ subtitles: { en: [] }, automatic_captions: { 'pt-orig': [], en: [] } })).toEqual({
+			lang: 'pt-orig',
+			auto: true
+		});
 	});
 
 	test('falls back to auto in the declared language', () => {
