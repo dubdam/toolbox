@@ -1,10 +1,14 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import { enhance } from '$app/forms';
+	import { onMount, tick } from 'svelte';
+	import { putFiles, takeHandoff } from '$lib/handoff';
+	import Choice from '$lib/components/Choice.svelte';
+	import Dropzone from '$lib/components/Dropzone.svelte';
 	import { page } from '$app/state';
 	import { toolBySlug } from '$lib/tools';
 	import type { Job } from '$lib/job';
-	import { TRANSCRIBE_MODELS, TRANSCRIBE_MODEL_LABELS } from '$lib/transcribe-models';
-	import { Badge } from '$lib/components/ui/badge/index.js';
+	import { TRANSCRIBE_MODELS, TRANSCRIBE_MODEL_LABELS, type TranscribeModel } from '$lib/transcribe-models';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -21,10 +25,12 @@
 
 	let mode = $state<'link' | 'file'>(page.url.searchParams.get('modo') === 'archivo' ? 'file' : 'link');
 	let kind = $state<'video' | 'audio' | 'none'>('video');
+	let url = $state('');
+	let quality = $state('720');
+	let model = $state<TranscribeModel>('gpt-transcribe');
 	let alsoTranscript = $state(false);
 	let source = $state<'subs' | 'openai'>('subs');
 	let withTimes = $state(false);
-	let dragging = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let fileName = $state('');
 
@@ -63,16 +69,20 @@
 		};
 	};
 
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const file = event.dataTransfer?.files?.[0];
-		if (!file || !inputEl) return;
-		const dt = new DataTransfer();
-		dt.items.add(file);
-		inputEl.files = dt.files;
-		fileName = file.name;
-	}
+	onMount(async () => {
+		const h = takeHandoff('download');
+		if (!h) return;
+		if (h.files?.[0]) {
+			mode = 'file';
+			await tick();
+			if (inputEl) putFiles(inputEl, h.files.slice(0, 1));
+			fileName = h.files[0].name;
+		} else if (h.text) {
+			mode = 'link';
+			url = h.text.trim();
+			if (h.option === 'video' || h.option === 'audio' || h.option === 'none') kind = h.option;
+		}
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
@@ -97,50 +107,33 @@
 		<input type="hidden" name="model" value="whisper-1" />
 	{:else}
 		<div class="space-y-2">
-			<Label>Modelo de OpenAI</Label>
-			<div class="flex flex-wrap gap-4 text-sm">
-				{#each TRANSCRIBE_MODELS as m (m)}
-					<label class="flex items-center gap-2">
-						<input type="radio" name="model" value={m} checked={m === 'gpt-transcribe'} />
-						{TRANSCRIBE_MODEL_LABELS[m]}
-					</label>
-				{/each}
-			</div>
+			<p class="text-sm font-medium">Modelo de OpenAI</p>
+			<Choice
+				name="model"
+				label="Modelo de OpenAI"
+				bind:value={model}
+				options={TRANSCRIBE_MODELS.map((m) => ({ value: m, label: TRANSCRIBE_MODEL_LABELS[m] }))}
+			/>
 		</div>
 	{/if}
 {/snippet}
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="outline">el server sale a internet</Badge>
-		<Badge variant="outline">al terminar elegís dónde guardar</Badge>
-		{#if !data.hasOpenAI}
-			<Badge variant="outline">sin OPENAI_API_KEY: solo subtítulos</Badge>
-		{/if}
-	</div>
-</div>
+<ToolHeader {tool}>
+	{#if !data.hasOpenAI}
+		<span class="text-destructive">Sin OPENAI_API_KEY: solo subtítulos.</span>
+	{/if}
+</ToolHeader>
 
-<div class="mb-6 flex gap-2" role="tablist">
-	<Button
-		size="sm"
-		role="tab"
-		aria-selected={mode === 'link'}
-		variant={mode === 'link' ? 'default' : 'outline'}
-		onclick={() => (mode = 'link')}
-	>
-		Desde un link
-	</Button>
-	<Button
-		size="sm"
-		role="tab"
-		aria-selected={mode === 'file'}
-		variant={mode === 'file' ? 'default' : 'outline'}
-		onclick={() => (mode = 'file')}
-	>
-		Desde un archivo
-	</Button>
+<div class="mb-8">
+	<Choice
+		name="mode"
+		label="Desde dónde"
+		bind:value={mode}
+		options={[
+			{ value: 'link', label: 'Desde un link' },
+			{ value: 'file', label: 'Desde un archivo' }
+		]}
+	/>
 </div>
 
 {#if mode === 'link'}
@@ -153,52 +146,48 @@
 
 	<form method="POST" action="?/start" class="space-y-5" use:enhance={onStarted}>
 		<div class="space-y-2">
-			<Label for="url">URL de YouTube o X</Label>
+			<Label for="url" class="text-base">URL de YouTube o X</Label>
 			<Input
 				id="url"
 				name="url"
 				type="url"
 				required
+				bind:value={url}
 				placeholder="https://x.com/…/status/… o https://youtube.com/watch?v=…"
-				class="font-mono"
+				class="h-12 font-mono text-base"
 			/>
 		</div>
 
-		<fieldset class="space-y-2">
-			<legend class="text-sm font-medium">Qué querés</legend>
-			<div class="flex flex-wrap gap-4 text-sm">
-				<label class="flex items-center gap-2">
-					<input type="radio" name="kind" value="video" bind:group={kind} />
-					Video
-				</label>
-				<label class="flex items-center gap-2">
-					<input type="radio" name="kind" value="audio" bind:group={kind} disabled={!ffmpeg} />
-					Audio (mp3)
-				</label>
-				<label class="flex items-center gap-2">
-					<input type="radio" name="kind" value="none" bind:group={kind} />
-					Solo la transcripción
-				</label>
-			</div>
-		</fieldset>
+		<div class="space-y-2">
+			<p class="text-sm font-medium">Qué querés</p>
+			<Choice
+				name="kind"
+				label="Qué querés"
+				bind:value={kind}
+				options={[
+					{ value: 'video', label: 'Video' },
+					{ value: 'audio', label: 'Audio (mp3)', disabled: !ffmpeg },
+					{ value: 'none', label: 'Solo la transcripción' }
+				]}
+			/>
+		</div>
 
 		{#if kind === 'video'}
 			<div class="space-y-2">
-				<Label for="quality">Resolución máxima</Label>
-				<select
-					id="quality"
+				<p class="text-sm font-medium">Resolución máxima</p>
+				<Choice
 					name="quality"
-					class="border-input bg-background h-8 rounded-lg border px-2 text-sm"
-				>
-					<option value="best">Mejor disponible</option>
-					<option value="1080">1080p</option>
-					<option value="720" selected>720p</option>
-					<option value="480">480p</option>
-					<option value="360">360p</option>
-				</select>
-				<p class="text-muted-foreground text-xs">
-					Si no hay esa altura, yt-dlp baja la más cercana por debajo.
-				</p>
+					label="Resolución máxima"
+					bind:value={quality}
+					options={[
+						{ value: 'best', label: 'La mejor' },
+						{ value: '1080', label: '1080p' },
+						{ value: '720', label: '720p' },
+						{ value: '480', label: '480p' },
+						{ value: '360', label: '360p' }
+					]}
+				/>
+				<p class="text-ink-mute text-sm">Si no hay esa altura, baja la más cercana por debajo.</p>
 			</div>
 		{/if}
 
@@ -210,35 +199,23 @@
 		{/if}
 
 		{#if wantsTranscript}
-			<fieldset class="border-input space-y-3 rounded-xl border p-4">
-				<legend class="px-1 text-sm font-medium">Transcripción</legend>
-				<div class="flex flex-col gap-2 text-sm">
-					<label class="flex items-start gap-2">
-						<input type="radio" name="source" value="subs" bind:group={source} class="mt-1" />
-						<span>
-							Subtítulos del video, si tiene
-							<span class="text-muted-foreground block text-xs">
-								Gratis y al instante. Si no hay, usa OpenAI.
-							</span>
-						</span>
-					</label>
-					<label class="flex items-start gap-2">
-						<input
-							type="radio"
-							name="source"
-							value="openai"
-							bind:group={source}
-							disabled={!data.hasOpenAI}
-							class="mt-1"
-						/>
-						<span>
-							Siempre con OpenAI
-							<span class="text-muted-foreground block text-xs">
-								Mejor puntuación y nombres propios. Tiene costo y el audio sale a OpenAI.
-							</span>
-						</span>
-					</label>
-				</div>
+			<fieldset class="border-rule bg-card space-y-4 rounded-lg border p-5">
+				<legend class="px-1 text-sm font-semibold">Transcripción</legend>
+				<Choice
+					name="source"
+					label="De dónde sale el texto"
+					stacked
+					bind:value={source}
+					options={[
+						{ value: 'subs', label: 'Subtítulos del video, si tiene', hint: 'Gratis y al instante. Si no hay, usa OpenAI.' },
+						{
+							value: 'openai',
+							label: 'Siempre con OpenAI',
+							hint: 'Mejor puntuación y nombres propios. Tiene costo y el audio sale a OpenAI.',
+							disabled: !data.hasOpenAI
+						}
+					]}
+				/>
 				{@render timesToggle()}
 				{#if data.hasOpenAI}
 					{@render modelPicker()}
@@ -246,7 +223,7 @@
 			</fieldset>
 		{/if}
 
-		<Button type="submit" disabled={!ytdlp || busy}>{submitLabel}</Button>
+		<Button type="submit" size="lg" disabled={!ytdlp || busy}>{submitLabel}</Button>
 	</form>
 
 	{#if form && 'startError' in form && form.startError}
@@ -263,38 +240,21 @@
 		class="space-y-4"
 		use:enhance={onStarted}
 	>
-		<label
-			for="file"
-			ondragover={(e) => {
-				e.preventDefault();
-				dragging = true;
-			}}
-			ondragleave={() => (dragging = false)}
-			ondrop={onDrop}
-			class="border-input hover:bg-muted/40 flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center {dragging
-				? 'bg-muted'
-				: ''}"
-		>
-			<p class="text-sm font-medium">{fileName || 'Soltá un audio o video'}</p>
-			<p class="text-muted-foreground mt-1 text-sm">
-				mp3, m4a, wav, mp4… Se transcribe con OpenAI (hasta unos 50 minutos de audio).
-			</p>
-			<input
-				bind:this={inputEl}
-				id="file"
-				name="file"
-				type="file"
-				required
-				accept="audio/*,video/mp4,video/webm,video/quicktime"
-				class="sr-only"
-				onchange={(e) => (fileName = e.currentTarget.files?.[0]?.name ?? '')}
-			/>
-		</label>
+		<Dropzone
+			id="file"
+			name="file"
+			required
+			accept="audio/*,video/mp4,video/webm,video/quicktime"
+			title={fileName || 'Soltá un audio o video'}
+			hint="mp3, m4a, wav, mp4… Se transcribe con OpenAI (hasta unos 50 minutos de audio)."
+			bind:input={inputEl}
+			onfiles={(files) => (fileName = files[0]?.name ?? '')}
+		/>
 
 		{@render timesToggle()}
 		{@render modelPicker()}
 
-		<Button type="submit" disabled={!data.hasOpenAI}>Transcribir</Button>
+		<Button type="submit" size="lg" disabled={!data.hasOpenAI}>Transcribir</Button>
 		{#if !data.hasOpenAI}
 			<p class="text-muted-foreground text-sm">Falta OPENAI_API_KEY en .env.</p>
 		{/if}

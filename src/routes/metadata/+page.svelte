@@ -1,4 +1,8 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import Dropzone from '$lib/components/Dropzone.svelte';
+	import { putFiles, takeHandoff } from '$lib/handoff';
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { toolBySlug } from '$lib/tools';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -13,7 +17,6 @@
 	let { data, form }: { data: { binaries: { name: string; path: string | null }[] }; form: ActionData } =
 		$props();
 
-	let dragging = $state(false);
 	let pending = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 
@@ -31,43 +34,29 @@
 		};
 	};
 
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const file = event.dataTransfer?.files?.[0];
-		if (!file || !inputEl) return;
-		const dt = new DataTransfer();
-		dt.items.add(file);
-		inputEl.files = dt.files;
-		inputEl.form?.requestSubmit();
-	}
-
 	function howLabel(how: string | null): string {
 		if (how === 'exiftool') return 'exiftool (sin re-encodear)';
 		if (how === 'sharp') return 'sharp (re-encodea la foto)';
 		if (how === 'ffmpeg') return 'ffmpeg (-map_metadata -1, copy)';
 		return 'no hay motor de strip';
 	}
+
+	onMount(() => {
+		const h = takeHandoff('metadata');
+		if (h?.files && inputEl) {
+			putFiles(inputEl, h.files);
+			inputEl.form?.requestSubmit();
+		}
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">foto / video / audio</Badge>
-		{#if exiftool}
-			<Badge variant="secondary">exiftool ok</Badge>
-		{:else}
-			<Badge variant="outline">sin exiftool · fotos con exifr/sharp</Badge>
-		{/if}
-		{#if ffmpeg}
-			<Badge variant="outline">ffmpeg ok</Badge>
-		{/if}
-	</div>
-</div>
+<ToolHeader {tool}>
+	{#if !exiftool}
+		<span class="text-destructive">Sin exiftool: las fotos se limpian re-encodeando.</span>
+	{/if}
+</ToolHeader>
 
 <form
 	method="POST"
@@ -76,33 +65,15 @@
 	use:enhance={onEnhance}
 	class="space-y-4"
 >
-	<label
-		for="file"
-		ondragover={(e) => {
-			e.preventDefault();
-			dragging = true;
-		}}
-		ondragleave={() => (dragging = false)}
-		ondrop={onDrop}
-		class="border-input hover:bg-muted/40 flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center {dragging
-			? 'bg-muted'
-			: ''}"
-	>
-		<p class="text-sm font-medium">Soltá una foto, video o audio</p>
-		<p class="text-muted-foreground mt-1 text-sm">GPS, cámara, fechas. No sale de la máquina.</p>
-		<input
-			bind:this={inputEl}
-			id="file"
-			name="file"
-			type="file"
-			accept="image/jpeg,image/png,image/webp,video/*,audio/*"
-			class="sr-only"
-			onchange={(e) => {
-				const el = e.currentTarget;
-				if (el.files?.length) el.form?.requestSubmit();
-			}}
-		/>
-	</label>
+	<Dropzone
+		id="file"
+		name="file"
+		accept="image/jpeg,image/png,image/webp,video/*,audio/*"
+		title="Soltá una foto, video o audio"
+		hint="GPS, cámara, fechas. No sale de la máquina."
+		bind:input={inputEl}
+		onfiles={(_, el) => el.form?.requestSubmit()}
+	/>
 	{#if pending}
 		<p class="text-muted-foreground text-sm">Leyendo…</p>
 	{/if}

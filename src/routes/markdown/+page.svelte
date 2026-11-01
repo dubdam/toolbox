@@ -1,7 +1,10 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import Dropzone from '$lib/components/Dropzone.svelte';
+	import { takeHandoff } from '$lib/handoff';
+	import { onMount } from 'svelte';
 	import { toolBySlug } from '$lib/tools';
 	import MdEditor from '$lib/components/MdEditor.svelte';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
@@ -13,7 +16,6 @@
 
 	let value = $state('');
 	let filename = $state('nota.md');
-	let dragging = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let editorKey = $state(0);
 	const escaped = $derived(looksEscaped(value));
@@ -68,12 +70,6 @@
 		return false;
 	}
 
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		if (event.dataTransfer) applyClipboard(event.dataTransfer);
-	}
-
 	function onPaste(event: ClipboardEvent) {
 		if (isTypingTarget(event.target)) return;
 		const dt = event.clipboardData;
@@ -81,47 +77,32 @@
 		if (applyClipboard(dt)) event.preventDefault();
 	}
 
+
+	onMount(() => {
+		const h = takeHandoff('markdown');
+		if (h?.files?.[0]) void loadFile(h.files[0]);
+		else if (h?.text?.trim()) loadText(h.text);
+		else if (h?.html) loadText(cleanClipboard({ text: '', html: h.html }, 'markdown').output);
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 <svelte:window onpaste={onPaste} />
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">ByteMD</Badge>
-		<Badge variant="outline">no sale a internet</Badge>
-	</div>
-</div>
+<ToolHeader {tool} />
 
-<label
-	for="mdfile"
-	ondragover={(e) => {
-		e.preventDefault();
-		dragging = true;
-	}}
-	ondragleave={() => (dragging = false)}
-	ondrop={onDrop}
-	class="border-input hover:bg-muted/40 mb-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-6 text-center {dragging
-		? 'bg-muted'
-		: ''}"
->
-	<p class="text-sm font-medium">Soltá un .md o Ctrl+V</p>
-	<p class="text-muted-foreground mt-1 text-sm">archivo, markdown o HTML. Después se ve y se edita abajo.</p>
-	<input
-		bind:this={inputEl}
+<div class="mb-4">
+	<Dropzone
 		id="mdfile"
-		type="file"
 		accept=".md,.markdown,.txt,text/markdown,text/plain"
-		class="sr-only"
-		onchange={(e) => {
-			const file = e.currentTarget.files?.[0];
-			if (file) void loadFile(file);
-		}}
+		title="Soltá un .md o Ctrl+V"
+		hint="archivo, markdown o HTML. Después se ve y se edita abajo."
+		compact
+		bind:input={inputEl}
+		onfiles={(files) => void loadFile(files[0]!)}
+		ondata={(dt) => applyClipboard(dt)}
 	/>
-</label>
+</div>
 
 {#if escaped}
 	<Alert.Root class="mb-4">

@@ -1,10 +1,14 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import Choice from '$lib/components/Choice.svelte';
+	import Dropzone from '$lib/components/Dropzone.svelte';
+	import { putFiles, takeHandoff } from '$lib/handoff';
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { toolBySlug } from '$lib/tools';
 	import { formatClock, formatStamp, parseTime } from '$lib/cut-time';
 	import type { Job } from '$lib/job';
 	import type { CutKind, ProbeOk } from '$lib/cut';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -26,7 +30,6 @@
 	let startRaw = $state('');
 	let endRaw = $state('');
 	let kind = $state<CutKind>('copy');
-	let dragging = $state(false);
 	let probing = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 
@@ -103,29 +106,19 @@
 		endRaw = '';
 	}
 
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const file = event.dataTransfer?.files?.[0];
-		if (!file || !inputEl) return;
-		const dt = new DataTransfer();
-		dt.items.add(file);
-		inputEl.files = dt.files;
-		inputEl.form?.requestSubmit();
-	}
+
+	onMount(() => {
+		const h = takeHandoff('cut');
+		if (h?.files && inputEl) {
+			putFiles(inputEl, h.files);
+			inputEl.form?.requestSubmit();
+		}
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">ffmpeg</Badge>
-		<Badge variant="outline">al terminar elegís dónde guardar</Badge>
-	</div>
-</div>
+<ToolHeader {tool} />
 
 {#if !ffmpeg || !ffprobe}
 	<Alert.Root variant="destructive" class="mb-6">
@@ -156,34 +149,16 @@
 		};
 	}}
 >
-	<label
-		for="file"
-		ondragover={(e) => {
-			e.preventDefault();
-			dragging = true;
-		}}
-		ondragleave={() => (dragging = false)}
-		ondrop={onDrop}
-		class="border-input hover:bg-muted/40 flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center {dragging
-			? 'bg-muted'
-			: ''}"
-	>
-		<p class="text-sm font-medium">Soltá un audio o video</p>
-		<p class="text-muted-foreground mt-1 text-sm">mp4, mkv, webm, mp3, wav… No sale de la máquina.</p>
-		<input
-			bind:this={inputEl}
-			id="file"
-			name="file"
-			type="file"
-			required
-			accept="audio/*,video/*"
-			class="sr-only"
-			onchange={(e) => {
-				const el = e.currentTarget;
-				if (el.files?.length) el.form?.requestSubmit();
-			}}
-		/>
-	</label>
+	<Dropzone
+		id="file"
+		name="file"
+		required
+		accept="audio/*,video/*"
+		title="Soltá un audio o video"
+		hint="mp4, mkv, webm, mp3, wav… No sale de la máquina."
+		bind:input={inputEl}
+		onfiles={(_, el) => el.form?.requestSubmit()}
+	/>
 	{#if probing}
 		<p class="text-muted-foreground text-sm">Leyendo duración…</p>
 	{/if}
@@ -219,7 +194,7 @@
 					src="/cut/preview/{upload.uploadId}"
 					controls
 					preload="metadata"
-					class="bg-muted max-h-96 w-full rounded-xl"
+					class="bg-muted max-h-96 w-full rounded-lg"
 					ontimeupdate={onTimeUpdate}
 					onseeking={onSeeking}
 					onerror={() => (playerBroken = true)}
@@ -336,16 +311,15 @@
 				Reproducir sólo el fragmento
 			</Button>
 		{/if}
-		<div class="flex flex-wrap gap-4 text-sm">
-			<label class="flex items-center gap-2">
-				<input type="radio" name="kind" value="copy" bind:group={kind} />
-				Mismo formato (sin re-encodear)
-			</label>
-			<label class="flex items-center gap-2">
-				<input type="radio" name="kind" value="mp3" bind:group={kind} disabled={!upload.hasAudio} />
-				Audio MP3
-			</label>
-		</div>
+		<Choice
+			name="kind"
+			label="Formato de salida"
+			bind:value={kind}
+			options={[
+				{ value: 'copy', label: 'Mismo formato (sin re-encodear)' },
+				{ value: 'mp3', label: 'Audio MP3', disabled: !upload.hasAudio }
+			]}
+		/>
 		<Button
 			type="submit"
 			disabled={!ffmpeg || job?.status === 'running' || job?.status === 'queued' || startSec == null}
@@ -380,7 +354,7 @@
 						src="/cut/file/{jobId}?inline=1"
 						controls
 						preload="metadata"
-						class="bg-muted max-h-96 w-full rounded-xl"
+						class="bg-muted max-h-96 w-full rounded-lg"
 					></video>
 				{:else}
 					<audio src="/cut/file/{jobId}?inline=1" controls preload="metadata" class="w-full"></audio>

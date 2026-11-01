@@ -1,62 +1,85 @@
 <script lang="ts">
 	import './layout.css';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { tools } from '$lib/tools';
-	import { TOOLBOX_URL } from '$lib/origin';
+	import { shortcutFor, tools } from '$lib/tools';
 	import { cn } from '$lib/utils.js';
 
 	let { data, children } = $props();
 
 	const required = $derived(new Set(tools.flatMap((t) => t.binaries)));
-	const missing = $derived(data.binaries.filter((b) => required.has(b.name) && !b.path).length);
+	const missing = $derived(
+		data.binaries.filter((b) => required.has(b.name) && !b.path).map((b) => b.name)
+	);
 	const current = $derived(tools.find((t) => t.href === page.url.pathname));
-	const isHub = $derived(page.url.pathname === '/');
+
+	function isTyping(el: EventTarget | null): boolean {
+		if (!(el instanceof HTMLElement)) return false;
+		if (el.isContentEditable || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+			return true;
+		}
+		if (el instanceof HTMLInputElement) return !['radio', 'checkbox', 'button', 'submit', 'file'].includes(el.type);
+		return Boolean(el.closest('.bytemd, .CodeMirror'));
+	}
+
+	function onKey(event: KeyboardEvent) {
+		if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return;
+		if (event.key === '/') {
+			event.preventDefault();
+			void goto('/');
+			return;
+		}
+		const index = tools.findIndex((_, i) => shortcutFor(i) === event.key);
+		if (index >= 0) {
+			event.preventDefault();
+			void goto(tools[index]!.href);
+		}
+	}
 </script>
 
 <svelte:head>
 	<title>{current ? `${current.name} — toolbox` : 'toolbox'}</title>
 </svelte:head>
 
+<svelte:window onkeydown={onKey} />
+
 <div class="flex min-h-svh flex-col">
 	<header class="border-rule border-b">
-		<div class="mx-auto flex max-w-5xl items-baseline justify-between gap-4 px-4 py-3">
-			<div class="flex min-w-0 items-baseline gap-3">
-				<a href="/" class="font-display text-ink text-lg tracking-tight no-underline">
-					toolbox
-				</a>
-				{#if current}
-					<span class="text-ink-mute" aria-hidden="true">/</span>
-					<span class="text-ink truncate text-sm">{current.name}</span>
-				{/if}
-			</div>
-			<div class="font-mono flex shrink-0 items-baseline gap-3 text-[11px] tracking-wide">
-				<a href={TOOLBOX_URL} class="text-ink-mute hidden no-underline sm:inline">{TOOLBOX_URL.replace('http://', '')}</a>
-				{#if missing > 0}
-					<span class="text-red-800">{missing} binarios</span>
-				{:else}
-					<span class="text-ink-mute">local</span>
-				{/if}
-			</div>
-		</div>
-		{#if !isHub}
-			<nav class="mx-auto flex max-w-5xl flex-wrap gap-x-3 gap-y-1 px-4 pb-3 font-mono text-[11px] tracking-wide">
-				{#each tools as tool (tool.slug)}
+		<div class="mx-auto flex h-12 max-w-6xl items-stretch gap-6 px-4">
+			<a href="/" class="text-ink flex items-center text-base font-semibold tracking-tight no-underline">
+				toolbox
+			</a>
+			<nav aria-label="Tools" class="flex min-w-0 flex-1 items-stretch overflow-x-auto">
+				{#each tools as tool, i (tool.slug)}
+					{@const active = page.url.pathname === tool.href}
+					{@const key = shortcutFor(i)}
+					{#if i > 0 && tools[i - 1]!.group !== tool.group}
+						<span class="bg-rule mx-2 my-3.5 w-px shrink-0" aria-hidden="true"></span>
+					{/if}
 					<a
 						href={tool.href}
+						aria-current={active ? 'page' : undefined}
+						aria-keyshortcuts={key ?? undefined}
+						title={key ? `${tool.name} · tecla ${key}` : tool.name}
 						class={cn(
-							'no-underline',
-							page.url.pathname === tool.href
-								? 'text-ink underline decoration-brass underline-offset-4'
-								: 'text-ink-mute hover:text-ink'
+							'flex shrink-0 items-center border-b-2 px-2.5 text-sm whitespace-nowrap no-underline',
+							active
+								? 'border-ink text-ink font-medium'
+								: 'text-ink-mute hover:text-ink border-transparent'
 						)}
 					>
-						{tool.name}
+						{tool.short}
 					</a>
 				{/each}
 			</nav>
-		{/if}
+			{#if missing.length}
+				<span class="text-destructive flex items-center font-mono text-xs" title="Instalalos y recargá">
+					falta {missing.join(', ')}
+				</span>
+			{/if}
+		</div>
 	</header>
-	<main class="mx-auto w-full max-w-5xl flex-1 px-4 {isHub ? 'py-5' : 'py-8'}">
+	<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
 		{@render children()}
 	</main>
 </div>

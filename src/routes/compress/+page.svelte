@@ -1,4 +1,8 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import Dropzone from '$lib/components/Dropzone.svelte';
+	import { putFiles, takeHandoff } from '$lib/handoff';
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { toolBySlug } from '$lib/tools';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -12,7 +16,6 @@
 	const tool = toolBySlug('compress')!;
 
 	let { form }: { form: ActionData } = $props();
-	let dragging = $state(false);
 	let pending = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 
@@ -35,29 +38,19 @@
 		return `${Math.round((1 - out / orig) * 100)}%`;
 	}
 
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const files = event.dataTransfer?.files;
-		if (!files?.length || !inputEl) return;
-		const dt = new DataTransfer();
-		for (const file of files) dt.items.add(file);
-		inputEl.files = dt.files;
-		inputEl.form?.requestSubmit();
-	}
+
+	onMount(() => {
+		const h = takeHandoff('compress');
+		if (h?.files && inputEl) {
+			putFiles(inputEl, h.files);
+			inputEl.form?.requestSubmit();
+		}
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">PNG / JPG</Badge>
-		<Badge variant="outline">elegís dónde guardar</Badge>
-	</div>
-</div>
+<ToolHeader {tool} />
 
 <form
 	method="POST"
@@ -66,34 +59,16 @@
 	use:enhance={onEnhance}
 	class="space-y-4"
 >
-	<label
-		for="images"
-		ondragover={(e) => {
-			e.preventDefault();
-			dragging = true;
-		}}
-		ondragleave={() => (dragging = false)}
-		ondrop={onDrop}
-		class="border-input hover:bg-muted/40 flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center {dragging
-			? 'bg-muted'
-			: ''}"
-	>
-		<p class="text-sm font-medium">Soltá PNG o JPG acá</p>
-		<p class="text-muted-foreground mt-1 text-sm">o hacé click para elegir. No sale de la máquina.</p>
-		<input
-			bind:this={inputEl}
-			id="images"
-			name="images"
-			type="file"
-			accept="image/png,image/jpeg,.png,.jpg,.jpeg"
-			multiple
-			class="sr-only"
-			onchange={(e) => {
-				const el = e.currentTarget;
-				if (el.files?.length) el.form?.requestSubmit();
-			}}
-		/>
-	</label>
+	<Dropzone
+		id="images"
+		name="images"
+		accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+		multiple
+		title="Soltá PNG o JPG"
+		hint="o hacé click para elegir. No sale de la máquina."
+		bind:input={inputEl}
+		onfiles={(_, el) => el.form?.requestSubmit()}
+	/>
 	{#if pending}
 		<p class="text-muted-foreground text-sm">Comprimiendo…</p>
 	{/if}

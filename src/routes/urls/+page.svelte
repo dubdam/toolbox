@@ -1,4 +1,7 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import { takeHandoff } from '$lib/handoff';
+	import { onMount } from 'svelte';
 	import { toolBySlug } from '$lib/tools';
 	import { cleanText, type CleanResult } from '$lib/urls';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -29,18 +32,16 @@
 			copied = false;
 		}, 1500);
 	}
+
+	onMount(() => {
+		const h = takeHandoff('urls');
+		if (h?.text) dirty = h.text;
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">no sale a internet</Badge>
-	</div>
-</div>
+<ToolHeader {tool} />
 
 <div class="grid gap-6 md:grid-cols-2">
 	<div class="space-y-2">

@@ -1,4 +1,8 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import Choice from '$lib/components/Choice.svelte';
+	import { takeHandoff } from '$lib/handoff';
+	import { onMount } from 'svelte';
 	import { toolBySlug } from '$lib/tools';
 	import { cleanClipboard, type ClipMode } from '$lib/clipboard';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -55,28 +59,29 @@
 			copied = false;
 		}, 1500);
 	}
+
+	onMount(() => {
+		const h = takeHandoff('clipboard');
+		if (!h) return;
+		dirty = h.text ?? '';
+		lastHtml = h.html ?? null;
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">no sale a internet</Badge>
-	</div>
-</div>
+<ToolHeader {tool} />
 
-<div class="mb-4 flex flex-wrap gap-4 text-sm">
-	<label class="flex items-center gap-2">
-		<input type="radio" bind:group={mode} value="markdown" />
-		Markdown
-	</label>
-	<label class="flex items-center gap-2">
-		<input type="radio" bind:group={mode} value="plain" />
-		Plaintext
-	</label>
+<div class="mb-4">
+	<Choice
+		name="mode"
+		label="Formato de salida"
+		bind:value={mode}
+		options={[
+			{ value: 'markdown', label: 'Markdown' },
+			{ value: 'plain', label: 'Texto plano' }
+		]}
+	/>
 </div>
 
 <div class="grid gap-6 md:grid-cols-2">

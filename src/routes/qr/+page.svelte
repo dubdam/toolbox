@@ -1,4 +1,9 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import Choice from '$lib/components/Choice.svelte';
+	import Dropzone from '$lib/components/Dropzone.svelte';
+	import { takeHandoff } from '$lib/handoff';
+	import { onMount, tick } from 'svelte';
 	import { toolBySlug } from '$lib/tools';
 	import { encodeQr, matrixToRgba, QR_ECC, qrSvg, type QrEcc } from '$lib/qr';
 	import {
@@ -16,7 +21,6 @@
 		type WifiFields
 	} from '$lib/qr-payload';
 	import { cleanUrl } from '$lib/urls';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -45,7 +49,6 @@
 	let lightning = $state('');
 	let nostr = $state('');
 	let copied = $state(false);
-	let dragging = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let decoded = $state<string | null>(null);
 	let decodeError = $state<string | null>(null);
@@ -143,13 +146,6 @@
 		}
 	}
 
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const file = event.dataTransfer?.files?.[0];
-		if (file) void readFile(file);
-	}
-
 	async function copyDecoded() {
 		if (!decoded) return;
 		await navigator.clipboard.writeText(decoded);
@@ -158,39 +154,48 @@
 			copied = false;
 		}, 1500);
 	}
+
+	onMount(async () => {
+		const h = takeHandoff('qr');
+		if (!h) return;
+		if (h.option === 'read' && h.files?.[0]) {
+			tab = 'read';
+			await tick();
+			void readFile(h.files[0]);
+		} else if (h.option === 'url' && h.text) {
+			kind = 'url';
+			url = h.text.trim();
+		} else if (h.text) {
+			kind = 'text';
+			text = h.text;
+		}
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">no sale a internet</Badge>
-		<Badge variant="outline">sin cámara (v1)</Badge>
-	</div>
-</div>
+<ToolHeader {tool} />
 
-<div class="mb-6 flex flex-wrap gap-4 text-sm">
-	<label class="flex items-center gap-2">
-		<input type="radio" bind:group={tab} value="create" />
-		Crear
-	</label>
-	<label class="flex items-center gap-2">
-		<input type="radio" bind:group={tab} value="read" />
-		Leer
-	</label>
+<div class="mb-6">
+	<Choice
+		name="tab"
+		label="Crear o leer"
+		bind:value={tab}
+		options={[
+			{ value: 'create', label: 'Crear' },
+			{ value: 'read', label: 'Leer' }
+		]}
+	/>
 </div>
 
 {#if tab === 'create'}
-	<div class="mb-4 flex flex-wrap gap-2 text-sm">
-		{#each QR_KINDS as id (id)}
-			<label class="border-input has-[:checked]:bg-secondary flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1">
-				<input type="radio" bind:group={kind} value={id} class="sr-only" />
-				{QR_KIND_LABELS[id]}
-			</label>
-		{/each}
+	<div class="mb-4">
+		<Choice
+			name="kind"
+			label="Tipo de QR"
+			bind:value={kind}
+			options={QR_KINDS.map((id) => ({ value: id, label: QR_KIND_LABELS[id] }))}
+		/>
 	</div>
 
 	<div class="grid gap-6 md:grid-cols-2">
@@ -360,7 +365,7 @@
 				</p>
 				<div class="grid gap-2">
 					{#each QR_ECC as level (level.id)}
-						<label class="border-input has-[:checked]:bg-secondary flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 text-sm">
+						<label class="border-input has-[:checked]:border-ink has-[:checked]:ring-1 has-[:checked]:ring-ink bg-card flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 text-sm">
 							<input type="radio" bind:group={ecc} value={level.id} class="mt-1" />
 							<span>
 								<span class="font-medium">{level.id} · {level.name}</span>
@@ -400,32 +405,14 @@
 		</div>
 	</div>
 {:else}
-	<label
-		for="qrfile"
-		ondragover={(e) => {
-			e.preventDefault();
-			dragging = true;
-		}}
-		ondragleave={() => (dragging = false)}
-		ondrop={onDrop}
-		class="border-input hover:bg-muted/40 flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center {dragging
-			? 'bg-muted'
-			: ''}"
-	>
-		<p class="text-sm font-medium">Soltá una foto del QR</p>
-		<p class="text-muted-foreground mt-1 text-sm">PNG, JPG, WebP. Se lee acá, no sale.</p>
-		<input
-			bind:this={inputEl}
-			id="qrfile"
-			type="file"
-			accept="image/*"
-			class="sr-only"
-			onchange={(e) => {
-				const file = e.currentTarget.files?.[0];
-				if (file) void readFile(file);
-			}}
-		/>
-	</label>
+	<Dropzone
+		id="qrfile"
+		accept="image/*"
+		title="Soltá una foto del QR"
+		hint="PNG, JPG, WebP. Se lee acá, no sale."
+		bind:input={inputEl}
+		onfiles={(files) => void readFile(files[0]!)}
+	/>
 	{#if reading}
 		<p class="text-muted-foreground mt-4 text-sm">Leyendo…</p>
 	{/if}

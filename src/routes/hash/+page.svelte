@@ -1,4 +1,8 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import Dropzone from '$lib/components/Dropzone.svelte';
+	import { putFiles, takeHandoff } from '$lib/handoff';
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { toolBySlug } from '$lib/tools';
 	import { HASH_ALGOS, type HashAlgo } from '$lib/hash-parse';
@@ -24,7 +28,6 @@
 	};
 
 	let { form }: { form: ActionData } = $props();
-	let dragging = $state(false);
 	let pending = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let copied = $state<string | null>(null);
@@ -53,17 +56,6 @@
 		return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 	}
 
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const files = event.dataTransfer?.files;
-		if (!files?.length || !inputEl) return;
-		const dt = new DataTransfer();
-		for (const file of files) dt.items.add(file);
-		inputEl.files = dt.files;
-		inputEl.form?.requestSubmit();
-	}
-
 	async function copy(value: string, key: string) {
 		await navigator.clipboard.writeText(value);
 		copied = key;
@@ -71,47 +63,31 @@
 			if (copied === key) copied = null;
 		}, 1200);
 	}
+
+	onMount(() => {
+		const h = takeHandoff('hash');
+		if (h?.text) text = h.text;
+		if (h?.files && inputEl) {
+			putFiles(inputEl, h.files);
+			inputEl.form?.requestSubmit();
+		}
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">archivo o texto UTF-8</Badge>
-	</div>
-</div>
+<ToolHeader {tool} />
 
 <form method="POST" action="?/hash" enctype="multipart/form-data" use:enhance={onEnhance} class="space-y-4">
-	<label
-		for="files"
-		ondragover={(e) => {
-			e.preventDefault();
-			dragging = true;
-		}}
-		ondragleave={() => (dragging = false)}
-		ondrop={onDrop}
-		class="border-input hover:bg-muted/40 flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-8 text-center {dragging
-			? 'bg-muted'
-			: ''}"
-	>
-		<p class="text-sm font-medium">Soltá uno o más archivos</p>
-		<p class="text-muted-foreground mt-1 text-sm">Dos archivos = comparar. No sale de la máquina.</p>
-		<input
-			bind:this={inputEl}
-			id="files"
-			name="files"
-			type="file"
-			multiple
-			class="sr-only"
-			onchange={(e) => {
-				const el = e.currentTarget;
-				if (el.files?.length) el.form?.requestSubmit();
-			}}
-		/>
-	</label>
+	<Dropzone
+		id="files"
+		name="files"
+		multiple
+		title="Soltá uno o más archivos"
+		hint="Dos archivos = comparar. No sale de la máquina."
+		bind:input={inputEl}
+		onfiles={(_, el) => el.form?.requestSubmit()}
+	/>
 	<div class="space-y-2">
 		<Label for="text">O pegá un texto</Label>
 		<Textarea

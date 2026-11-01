@@ -1,7 +1,10 @@
 <script lang="ts">
+	import ToolHeader from '$lib/components/ToolHeader.svelte';
+	import Dropzone from '$lib/components/Dropzone.svelte';
+	import { takeHandoff } from '$lib/handoff';
+	import { onMount } from 'svelte';
 	import { toolBySlug } from '$lib/tools';
 	import { countText, formatCount, formatReading } from '$lib/count';
-	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import { Textarea } from '$lib/components/ui/textarea/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
@@ -9,7 +12,6 @@
 	const tool = toolBySlug('count')!;
 
 	let text = $state('');
-	let dragging = $state(false);
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let area = $state<HTMLTextAreaElement | null>(null);
 	let selFrom = $state(0);
@@ -29,13 +31,6 @@
 		text = await file.text();
 		selFrom = 0;
 		selTo = 0;
-	}
-
-	function onDrop(event: DragEvent) {
-		event.preventDefault();
-		dragging = false;
-		const file = event.dataTransfer?.files?.[0];
-		if (file) void loadFile(file);
 	}
 
 	const rows: Array<{ key: string; label: string; hint: string; value: (s: typeof stats) => string }> =
@@ -85,45 +80,29 @@
 				value: (s) => formatReading(s.readingMinutes)
 			}
 		];
+
+	onMount(() => {
+		const h = takeHandoff('count');
+		if (h?.text) text = h.text;
+		if (h?.files?.[0]) void loadFile(h.files[0]);
+	});
 </script>
 
 <svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 
-<div class="mb-6 space-y-1">
-	<h1 class="text-2xl font-medium tracking-tight">{tool.name}</h1>
-	<p class="text-muted-foreground text-sm">{tool.blurb}</p>
-	<div class="flex flex-wrap gap-2 pt-2">
-		<Badge variant="secondary">offline</Badge>
-		<Badge variant="outline">no sale a internet</Badge>
-	</div>
-</div>
+<ToolHeader {tool} />
 
-<label
-	for="countfile"
-	ondragover={(e) => {
-		e.preventDefault();
-		dragging = true;
-	}}
-	ondragleave={() => (dragging = false)}
-	ondrop={onDrop}
-	class="border-input hover:bg-muted/40 mb-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-4 py-4 text-center text-sm {dragging
-		? 'bg-muted'
-		: ''}"
->
-	<p class="font-medium">Soltá un .txt o .md</p>
-	<p class="text-muted-foreground mt-1">o pegá / escribí abajo</p>
-	<input
-		bind:this={inputEl}
+<div class="mb-4">
+	<Dropzone
 		id="countfile"
-		type="file"
 		accept=".txt,.md,.markdown,.csv,text/plain,text/markdown"
-		class="sr-only"
-		onchange={(e) => {
-			const file = e.currentTarget.files?.[0];
-			if (file) void loadFile(file);
-		}}
+		title="Soltá un .txt o .md"
+		hint="o pegá / escribí abajo"
+		compact
+		bind:input={inputEl}
+		onfiles={(files) => void loadFile(files[0]!)}
 	/>
-</label>
+</div>
 
 <div class="grid gap-6 md:grid-cols-2">
 	<div class="space-y-2">
