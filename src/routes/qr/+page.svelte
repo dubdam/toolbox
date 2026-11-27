@@ -172,8 +172,6 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 <ToolHeader {tool} />
 
 <div class="mb-6">
@@ -198,7 +196,7 @@
 		/>
 	</div>
 
-	<div class="grid gap-6 md:grid-cols-2">
+	<div class="grid gap-x-14 gap-y-8 md:grid-cols-2">
 		<div class="space-y-4">
 			{#if kind === 'text'}
 				<div class="space-y-2">
@@ -359,27 +357,29 @@
 			{/if}
 
 			<div class="space-y-2">
-				<Label>Qué tan resistente</Label>
+				<p class="text-sm font-medium">Qué tan resistente</p>
+				<Choice
+					name="ecc"
+					label="Qué tan resistente"
+					bind:value={ecc}
+					options={QR_ECC.map((level) => ({ value: level.id, label: `${level.id} · ${level.name}` }))}
+				/>
 				<p class="text-muted-foreground text-xs">
-					Cuanto más alta, más pedazos del QR pueden faltar y igual se lee. El código se ve más denso.
+					Aguanta {eccInfo.recovery} del código tapado o roto; {eccInfo.when}
 				</p>
-				<div class="grid gap-2">
-					{#each QR_ECC as level (level.id)}
-						<label class="border-input has-[:checked]:border-ink has-[:checked]:ring-1 has-[:checked]:ring-ink bg-card flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2 text-sm">
-							<input type="radio" bind:group={ecc} value={level.id} class="mt-1" />
-							<span>
-								<span class="font-medium">{level.id} · {level.name}</span>
-								<span class="text-muted-foreground"> · aguanta {level.recovery} tapado. {level.when}</span>
-							</span>
-						</label>
-					{/each}
-				</div>
 			</div>
 		</div>
 
 		<div class="space-y-3">
 			{#if svgUrl}
-				<img src={svgUrl} alt="QR" class="bg-white w-64 border p-2" width="256" height="256" />
+				<!-- Fondo blanco fijo en los dos temas: un QR invertido no lo leen todos los lectores. -->
+				<img
+					src={svgUrl}
+					alt="Código QR generado"
+					class="w-80 rounded-sm border bg-white p-3"
+					width="320"
+					height="320"
+				/>
 				{#if encoded}
 					<p class="text-muted-foreground text-xs">
 						{encoded.size}×{encoded.size} módulos · {eccInfo.id} aguanta {eccInfo.recovery} tapado
@@ -394,13 +394,17 @@
 							Copiado
 						{:else}
 							<CopyIcon />
-							Copiar payload
+							Copiar contenido
 						{/if}
 					</Button>
 				</div>
 				<pre class="text-muted-foreground max-h-32 overflow-auto font-mono text-xs break-all whitespace-pre-wrap">{payload}</pre>
 			{:else}
-				<p class="text-muted-foreground text-sm">Completá el campo y aparece el QR.</p>
+				<div
+					class="border-input text-ink-mute flex size-80 max-w-full items-center justify-center rounded-sm border border-dashed p-6 text-center text-sm"
+				>
+					Completá el campo y el QR aparece acá.
+				</div>
 			{/if}
 		</div>
 	</div>

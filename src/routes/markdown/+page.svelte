@@ -86,7 +86,6 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
 <svelte:window onpaste={onPaste} />
 
 <ToolHeader {tool} />
@@ -108,8 +107,8 @@
 	<Alert.Root class="mb-4">
 		<Alert.Title>Parece markdown escapado</Alert.Title>
 		<Alert.Description>
-			El archivo tiene <code>\##</code>, <code>\-</code> o viñetas <code>•</code>. Por eso el preview no
-			formatea. Desescapá y se convierten en headings y listas de verdad.
+			El archivo tiene <code>\##</code>, <code>\-</code> o viñetas <code>•</code>. Por eso la vista previa no
+			formatea. Desescapá y se convierten en títulos y listas de verdad.
 		</Alert.Description>
 		<Button size="sm" class="mt-3" type="button" onclick={unescape}>Desescapar</Button>
 	</Alert.Root>
@@ -120,7 +119,7 @@
 		<Alert.Title>La negrita no toma</Alert.Title>
 		<Alert.Description>
 			CommonMark no cierra <code>**13.**Precio</code> (el <code>**</code> queda entre un punto y una letra).
-			Con un espacio — <code>**13.** Precio</code> — sí se ve en negrita.
+			Con un espacio (<code>**13.** Precio</code>) sí se ve en negrita.
 		</Alert.Description>
 		<Button size="sm" class="mt-3" type="button" onclick={fixEmphasis}>Corregir negritas</Button>
 	</Alert.Root>

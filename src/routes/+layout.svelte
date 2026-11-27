@@ -4,14 +4,13 @@
 	import { page } from '$app/state';
 	import { shortcutFor, tools } from '$lib/tools';
 	import { cn } from '$lib/utils.js';
+	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
 	let { data, children } = $props();
 
 	const required = $derived(new Set(tools.flatMap((t) => t.binaries)));
-	const missing = $derived(
-		data.binaries.filter((b) => required.has(b.name) && !b.path).map((b) => b.name)
-	);
 	const current = $derived(tools.find((t) => t.href === page.url.pathname));
+	const engines = $derived(data.binaries.filter((b) => required.has(b.name)));
 
 	function isTyping(el: EventTarget | null): boolean {
 		if (!(el instanceof HTMLElement)) return false;
@@ -38,23 +37,28 @@
 </script>
 
 <svelte:head>
-	<title>{current ? `${current.name} — toolbox` : 'toolbox'}</title>
+	<title>{current ? `${current.name} · toolbox` : 'toolbox'}</title>
 </svelte:head>
 
 <svelte:window onkeydown={onKey} />
 
 <div class="flex min-h-svh flex-col">
 	<header class="border-rule border-b">
-		<div class="mx-auto flex h-12 max-w-6xl items-stretch gap-6 px-4">
-			<a href="/" class="text-ink flex items-center text-base font-semibold tracking-tight no-underline">
+		<div class="mx-auto flex h-14 max-w-7xl items-stretch gap-4 px-6">
+			<a
+				href="/"
+				aria-keyshortcuts="/"
+				title="Inicio · tecla /"
+				class="text-ink flex items-center text-base font-semibold tracking-tight no-underline"
+			>
 				toolbox
 			</a>
-			<nav aria-label="Tools" class="flex min-w-0 flex-1 items-stretch overflow-x-auto">
+			<nav aria-label="Herramientas" class="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
 				{#each tools as tool, i (tool.slug)}
 					{@const active = page.url.pathname === tool.href}
 					{@const key = shortcutFor(i)}
 					{#if i > 0 && tools[i - 1]!.group !== tool.group}
-						<span class="bg-rule mx-2 my-3.5 w-px shrink-0" aria-hidden="true"></span>
+						<span class="bg-rule mx-1.5 my-4 w-px shrink-0" aria-hidden="true"></span>
 					{/if}
 					<a
 						href={tool.href}
@@ -62,24 +66,38 @@
 						aria-keyshortcuts={key ?? undefined}
 						title={key ? `${tool.name} · tecla ${key}` : tool.name}
 						class={cn(
-							'flex shrink-0 items-center border-b-2 px-2.5 text-sm whitespace-nowrap no-underline',
+							'flex shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm whitespace-nowrap no-underline',
 							active
 								? 'border-ink text-ink font-medium'
 								: 'text-ink-mute hover:text-ink border-transparent'
 						)}
 					>
+						{#if key}
+							<kbd class="text-ink-mute font-mono text-xs font-normal" aria-hidden="true">{key}</kbd>
+						{/if}
 						{tool.short}
 					</a>
 				{/each}
 			</nav>
-			{#if missing.length}
-				<span class="text-destructive flex items-center font-mono text-xs" title="Instalalos y recargá">
-					falta {missing.join(', ')}
-				</span>
-			{/if}
+			<ThemeToggle />
 		</div>
 	</header>
-	<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
+	<main class="mx-auto w-full max-w-7xl flex-1 px-6 py-10">
 		{@render children()}
 	</main>
+	<footer class="border-rule border-t">
+		<div
+			class="text-ink-mute mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-6 py-2 font-mono text-xs"
+		>
+			<span>{page.url.host}</span>
+			<ul class="flex flex-wrap gap-x-6" aria-label="Programas que usa toolbox">
+				{#each engines as engine (engine.name)}
+					<li class={engine.path ? '' : 'text-destructive'}>
+						{engine.name}
+						{engine.path ? 'ok' : 'falta'}
+					</li>
+				{/each}
+			</ul>
+		</div>
+	</footer>
 </div>

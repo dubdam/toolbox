@@ -43,7 +43,7 @@ export const tools: ToolDef[] = [
 		slug: 'download',
 		href: '/download',
 		name: 'Descargar y transcribir',
-		short: 'Descargar',
+		short: 'Bajar y transcribir',
 		blurb: 'Pegá un link de X o YouTube: video, audio o la transcripción. O soltá un archivo para transcribirlo.',
 		group: 'media',
 		binaries: ['yt-dlp', 'ffmpeg'],
@@ -64,7 +64,7 @@ export const tools: ToolDef[] = [
 		href: '/clipboard',
 		name: 'Portapapeles',
 		short: 'Portapapeles',
-		blurb: 'Pegá HTML sucio. Sale plaintext o Markdown, sin tracking ni invisibles.',
+		blurb: 'Pegá texto copiado de Word, Notion o la web. Sale texto plano o Markdown, sin rastreo ni caracteres invisibles.',
 		group: 'texto',
 		binaries: [],
 		needsNet: false
@@ -74,7 +74,7 @@ export const tools: ToolDef[] = [
 		href: '/urls',
 		name: 'Limpiar URLs',
 		short: 'URLs',
-		blurb: 'Saca tracking, lista params, punycode y AMP. Sin salir a internet.',
+		blurb: 'Saca el rastreo de un link y te muestra qué llevaba. Sin salir a internet.',
 		group: 'texto',
 		binaries: [],
 		needsNet: false
@@ -84,7 +84,7 @@ export const tools: ToolDef[] = [
 		href: '/markdown',
 		name: 'Markdown',
 		short: 'Markdown',
-		blurb: 'Abrí un .md o pegá con Ctrl+V. ByteMD, split fuente/preview.',
+		blurb: 'Abrí un .md o pegá con Ctrl+V. El texto a la izquierda, cómo se ve a la derecha.',
 		group: 'texto',
 		binaries: [],
 		needsNet: false
@@ -102,9 +102,9 @@ export const tools: ToolDef[] = [
 	{
 		slug: 'compress',
 		href: '/compress',
-		name: 'Comprimir y convertir',
+		name: 'Imágenes',
 		short: 'Imágenes',
-		blurb: 'Menos peso, otro formato (WebP, AVIF, JPG, PNG) o más chica. Antes y después.',
+		blurb: 'Comprimir, pasar a otro formato (WebP, AVIF, JPG, PNG) o achicar. Con el peso de antes y el de después.',
 		group: 'archivo',
 		binaries: [],
 		needsNet: false

@@ -12,7 +12,7 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
-	import { Progress } from '$lib/components/ui/progress/index.js';
+	import Gauge from '$lib/components/Gauge.svelte';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import CrosshairIcon from '@lucide/svelte/icons/crosshair';
@@ -116,14 +116,12 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 <ToolHeader {tool} />
 
 {#if !ffmpeg || !ffprobe}
 	<Alert.Root variant="destructive" class="mb-6">
 		<Alert.Title>Falta {[!ffmpeg && 'ffmpeg', !ffprobe && 'ffprobe'].filter(Boolean).join(' y ')}</Alert.Title>
-		<Alert.Description>Instalalo y recargá. Las otras tools no dependen de esto.</Alert.Description>
+		<Alert.Description>Instalalo y recargá. Las otras herramientas no dependen de esto.</Alert.Description>
 	</Alert.Root>
 {/if}
 
@@ -131,7 +129,7 @@
 	method="POST"
 	action="?/probe"
 	enctype="multipart/form-data"
-	class="space-y-4"
+	class="max-w-3xl space-y-4"
 	use:enhance={() => {
 		probing = true;
 		return async ({ result, update }) => {
@@ -185,7 +183,7 @@
 		</p>
 	</div>
 
-	<div class="mt-4 space-y-3">
+	<div class="mt-4 max-w-3xl space-y-3">
 		{#key upload.uploadId}
 			{#if upload.hasVideo}
 				<!-- svelte-ignore a11y_media_has_caption -->
@@ -237,7 +235,7 @@
 	<form
 		method="POST"
 		action="?/start"
-		class="mt-6 space-y-4"
+		class="mt-6 max-w-3xl space-y-4"
 		use:enhance={() => {
 			return async ({ result, update }) => {
 				await update();
@@ -269,7 +267,7 @@
 					size="icon-sm"
 					variant="outline"
 					type="button"
-					title="Ir a este punto en el player"
+					title="Ir a este punto en el reproductor"
 					disabled={playerBroken || startSec == null}
 					onclick={() => seek(startSec ?? 0)}
 				>
@@ -285,7 +283,7 @@
 					size="icon-sm"
 					variant="outline"
 					type="button"
-					title="Ir a este punto en el player"
+					title="Ir a este punto en el reproductor"
 					disabled={playerBroken || endSec == null}
 					onclick={() => seek(endSec ?? 0)}
 				>
@@ -308,7 +306,7 @@
 		{#if !playerBroken}
 			<Button size="sm" variant="secondary" type="button" disabled={!rangeOk} onclick={playFragment}>
 				<PlayIcon />
-				Reproducir sólo el fragmento
+				Reproducir solo el fragmento
 			</Button>
 		{/if}
 		<Choice
@@ -316,7 +314,7 @@
 			label="Formato de salida"
 			bind:value={kind}
 			options={[
-				{ value: 'copy', label: 'Mismo formato (sin re-encodear)' },
+				{ value: 'copy', label: 'Mismo formato (sin perder calidad)' },
 				{ value: 'mp3', label: 'Audio MP3', disabled: !upload.hasAudio }
 			]}
 		/>
@@ -337,8 +335,8 @@
 {/if}
 
 {#if job}
-	<div class="mt-8 space-y-3">
-		<Progress value={job.progress} />
+	<div class="mt-8 max-w-3xl space-y-3">
+		<Gauge value={job.progress} />
 		<p class="text-muted-foreground font-mono text-sm">{job.message ?? job.status}</p>
 		{#if job.status === 'error'}
 			<Alert.Root variant="destructive">

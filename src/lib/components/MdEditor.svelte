@@ -21,7 +21,6 @@
 	};
 
 	let editor = $state<ByteEditor | null>(null);
-	let lastFromEditor = $state('');
 
 	onMount(() => {
 		let destroyed = false;
@@ -42,7 +41,6 @@
 				}
 			}) as ByteEditor;
 			instance.$on('change', (e) => {
-				lastFromEditor = e.detail.value;
 				value = e.detail.value;
 			});
 			editor = instance;
@@ -55,12 +53,9 @@
 	});
 
 	$effect(() => {
-		const next = value;
-		const ed = editor;
-		if (ed && next !== lastFromEditor) {
-			lastFromEditor = next;
-			ed.$set({ value: next });
-		}
+		// Siempre de vuelta al editor: ByteMD arma la vista previa desde esta prop,
+		// y no toca CodeMirror si el texto ya coincide.
+		editor?.$set({ value });
 	});
 </script>
 

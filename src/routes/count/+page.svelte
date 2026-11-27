@@ -1,13 +1,13 @@
 <script lang="ts">
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
-	import Dropzone from '$lib/components/Dropzone.svelte';
+	import Reading from '$lib/components/Reading.svelte';
 	import { takeHandoff } from '$lib/handoff';
 	import { onMount } from 'svelte';
 	import { toolBySlug } from '$lib/tools';
 	import { countText, formatCount, formatReading } from '$lib/count';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import { Textarea } from '$lib/components/ui/textarea/index.js';
-	import * as Card from '$lib/components/ui/card/index.js';
+	import { Button } from '$lib/components/ui/button/index.js';
 
 	const tool = toolBySlug('count')!;
 
@@ -20,6 +20,8 @@
 	const stats = $derived(countText(text));
 	const selected = $derived(selFrom !== selTo ? text.slice(selFrom, selTo) : '');
 	const selStats = $derived(selected ? countText(selected) : null);
+	const shown = $derived(selStats ?? stats);
+	let dragging = $state(false);
 
 	function rememberSel() {
 		if (!area) return;
@@ -35,7 +37,6 @@
 
 	const rows: Array<{ key: string; label: string; hint: string; value: (s: typeof stats) => string }> =
 		[
-			{ key: 'words', label: 'Palabras', hint: '', value: (s) => formatCount(s.words) },
 			{
 				key: 'paragraphs',
 				label: 'Párrafos',
@@ -88,58 +89,70 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 <ToolHeader {tool} />
 
-<div class="mb-4">
-	<Dropzone
-		id="countfile"
-		accept=".txt,.md,.markdown,.csv,text/plain,text/markdown"
-		title="Soltá un .txt o .md"
-		hint="o pegá / escribí abajo"
-		compact
-		bind:input={inputEl}
-		onfiles={(files) => void loadFile(files[0]!)}
-	/>
-</div>
-
-<div class="grid gap-6 md:grid-cols-2">
-	<div class="space-y-2">
-		<Label for="body">Texto</Label>
+<div class="grid gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+	<div
+		class="space-y-2"
+		role="group"
+		aria-label="Texto a contar"
+		ondragover={(e) => {
+			e.preventDefault();
+			dragging = true;
+		}}
+		ondragleave={() => (dragging = false)}
+		ondrop={(e) => {
+			e.preventDefault();
+			dragging = false;
+			const file = e.dataTransfer?.files[0];
+			if (file) void loadFile(file);
+		}}
+	>
+		<div class="flex h-8 items-center justify-between gap-2">
+			<Label for="body">Texto</Label>
+			<Button size="sm" variant="outline" onclick={() => inputEl?.click()}>Abrir un .txt o .md</Button>
+			<input
+				bind:this={inputEl}
+				type="file"
+				accept=".txt,.md,.markdown,.csv,text/plain,text/markdown"
+				class="sr-only"
+				tabindex="-1"
+				onchange={(e) => {
+					const file = e.currentTarget.files?.[0];
+					if (file) void loadFile(file);
+				}}
+			/>
+		</div>
 		<Textarea
 			id="body"
 			bind:ref={area}
 			bind:value={text}
-			rows={18}
-			class="font-mono text-sm"
-			placeholder="Ctrl+V"
+			class={dragging ? 'border-signal bg-signal-wash min-h-[28rem] border-dashed text-base' : 'min-h-[28rem] text-base'}
+			placeholder="Pegá o escribí el texto acá. También podés soltar un archivo."
 			onselect={rememberSel}
 			onkeyup={rememberSel}
 			onclick={rememberSel}
 		/>
 	</div>
-	<div class="space-y-3">
-		{#if selStats}
-			<p class="text-muted-foreground text-xs">Selección · {formatCount(selStats.words)} palabras</p>
-		{/if}
-		<div class="grid grid-cols-2 gap-3">
+	<div aria-live="polite">
+		<p class="text-ink-mute flex h-8 items-center text-sm">
+			{selStats ? 'De lo que seleccionaste. Hacé click afuera para ver el total.' : 'De todo el texto'}
+		</p>
+		<dl class="mt-2">
+			<Reading label="Palabras" value={formatCount(shown.words)} size="xl" />
+		</dl>
+		<dl class="border-rule mt-8 border-t">
 			{#each rows as row (row.key)}
-				<Card.Root>
-					<Card.Header class="pb-2">
-						<Card.Description>{row.label}</Card.Description>
-						<Card.Title class="font-mono text-2xl tabular-nums">
-							{row.value(selStats ?? stats)}
-						</Card.Title>
-					</Card.Header>
-					{#if row.hint}
-						<Card.Content class="text-muted-foreground pt-0 text-xs">{row.hint}</Card.Content>
-					{/if}
-				</Card.Root>
+				<div class="border-rule flex items-baseline justify-between gap-4 border-b py-2">
+					<dt class="text-ink">
+						{row.label}
+						{#if row.hint}
+							<span class="text-ink-mute ml-1 text-xs">{row.hint}</span>
+						{/if}
+					</dt>
+					<dd class="text-ink font-mono">{row.value(shown)}</dd>
+				</div>
 			{/each}
-		</div>
-		{#if selStats}
-			<p class="text-muted-foreground text-xs">Los números son de la selección. Click afuera para el total.</p>
-		{/if}
+		</dl>
 	</div>
 </div>

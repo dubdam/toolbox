@@ -39,24 +39,23 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 <ToolHeader {tool} />
 
-<div class="grid gap-6 md:grid-cols-2">
+<div class="grid gap-x-10 gap-y-6 md:grid-cols-2">
 	<div class="space-y-2">
-		<Label for="dirty">Pegá una o más URLs</Label>
+		<div class="flex h-8 items-center">
+			<Label for="dirty">Uno o más links, uno por línea</Label>
+		</div>
 		<Textarea
 			id="dirty"
 			bind:value={dirty}
-			rows={8}
-			class="font-mono text-sm"
+			class="min-h-44 font-mono text-sm"
 			placeholder="https://x.com/…?s=20&t=…"
 		/>
 	</div>
 	<div class="space-y-2">
-		<div class="flex items-center justify-between gap-2">
-			<Label for="clean">Limpia</Label>
+		<div class="flex h-8 items-center justify-between gap-2">
+			<Label for="clean">Limpio</Label>
 			<Button size="sm" variant="outline" disabled={!cleanBlock} onclick={copyClean}>
 				{#if copied}
 					<CheckIcon />
@@ -67,20 +66,27 @@
 				{/if}
 			</Button>
 		</div>
-		<Textarea id="clean" value={cleanBlock} rows={8} readonly class="font-mono text-sm" />
+		<Textarea
+			id="clean"
+			value={cleanBlock}
+			readonly
+			class="bg-background min-h-44 font-mono text-sm"
+			placeholder="Acá aparece el link sin rastreo, listo para copiar."
+		/>
 	</div>
 </div>
 
 {#if results.length}
 	<div class="mt-6 space-y-3">
 		{#if !anyChange && errors.length === 0}
-			<p class="text-muted-foreground text-sm">Ya estaba limpia.</p>
+			<p class="text-muted-foreground text-sm">Ya estaba limpio: no tenía rastreo.</p>
 		{/if}
 		{#if unwrapped}
 			<p class="text-sm">Se desarmó {unwrapped} redirector{unwrapped === 1 ? '' : 'es'} (Google/Facebook/etc.), sin pedir nada a la red.</p>
 		{/if}
 		{#if removed.length}
-			<div class="flex flex-wrap gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				<span class="text-ink-mute text-sm">Se sacó:</span>
 				{#each removed as param, i (`${param.name}-${i}`)}
 					<Badge variant="outline" class="font-mono">{param.name}</Badge>
 				{/each}
@@ -88,7 +94,7 @@
 		{/if}
 		{#if errors.length}
 			<Alert.Root variant="destructive">
-				<Alert.Title>No pude parsear {errors.length} línea{errors.length === 1 ? '' : 's'}</Alert.Title>
+				<Alert.Title>No pude leer {errors.length} línea{errors.length === 1 ? '' : 's'}</Alert.Title>
 				<Alert.Description>
 					{errors.map((e) => e.input).join(' · ')}
 				</Alert.Description>
@@ -120,7 +126,7 @@
 							<table class="w-full text-left text-sm">
 								<thead>
 									<tr class="text-muted-foreground">
-										<th class="py-1 pr-3 font-medium">param</th>
+										<th class="py-1 pr-3 font-medium">parámetro</th>
 										<th class="py-1 pr-3 font-medium">valor</th>
 										<th class="py-1 font-medium"></th>
 									</tr>
@@ -137,7 +143,7 @@
 											<td class="py-1 pr-3 align-top break-all">{p.value}</td>
 											<td class="py-1 align-top">
 												{#if p.tracking}
-													<Badge variant="outline">tracking</Badge>
+													<Badge variant="outline">rastreo</Badge>
 												{/if}
 											</td>
 										</tr>

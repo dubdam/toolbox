@@ -12,7 +12,7 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
-	import { Progress } from '$lib/components/ui/progress/index.js';
+	import Gauge from '$lib/components/Gauge.svelte';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import TranscriptJob from '$lib/components/TranscriptJob.svelte';
@@ -85,8 +85,6 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 {#snippet timesToggle()}
 	<label class="flex items-start gap-2 text-sm">
 		<input type="checkbox" name="times" bind:checked={withTimes} class="mt-1" />
@@ -120,7 +118,7 @@
 
 <ToolHeader {tool}>
 	{#if !data.hasOpenAI}
-		<span class="text-destructive">Sin OPENAI_API_KEY: solo subtítulos.</span>
+		<span>Falta la clave de OpenAI: solo se pueden usar los subtítulos del video.</span>
 	{/if}
 </ToolHeader>
 
@@ -144,9 +142,9 @@
 		</Alert.Root>
 	{/if}
 
-	<form method="POST" action="?/start" class="space-y-5" use:enhance={onStarted}>
+	<form method="POST" action="?/start" class="max-w-3xl space-y-5" use:enhance={onStarted}>
 		<div class="space-y-2">
-			<Label for="url" class="text-base">URL de YouTube o X</Label>
+			<Label for="url" class="text-base">Link de YouTube o X</Label>
 			<Input
 				id="url"
 				name="url"
@@ -237,7 +235,7 @@
 		method="POST"
 		action="?/transcribeFile"
 		enctype="multipart/form-data"
-		class="space-y-4"
+		class="max-w-3xl space-y-4"
 		use:enhance={onStarted}
 	>
 		<Dropzone
@@ -256,7 +254,7 @@
 
 		<Button type="submit" size="lg" disabled={!data.hasOpenAI}>Transcribir</Button>
 		{#if !data.hasOpenAI}
-			<p class="text-muted-foreground text-sm">Falta OPENAI_API_KEY en .env.</p>
+			<p class="text-muted-foreground text-sm">Falta la clave de OpenAI (OPENAI_API_KEY en .env).</p>
 		{/if}
 	</form>
 
@@ -269,9 +267,9 @@
 {/if}
 
 {#if jobId}
-	<section class="mt-8 space-y-3">
+	<section class="mt-8 max-w-3xl space-y-3">
 		<h2 class="text-sm font-medium">Descarga</h2>
-		<Progress value={job?.progress ?? 0} />
+		<Gauge value={job?.progress ?? 0} label="Progreso de la descarga" />
 		<p class="text-muted-foreground font-mono text-sm">{job?.message ?? job?.status ?? 'en cola'}</p>
 		{#if job?.status === 'error'}
 			<Alert.Root variant="destructive">
@@ -290,7 +288,7 @@
 {/if}
 
 {#if transcriptJobId}
-	<div class="mt-8">
+	<div class="mt-8 max-w-3xl">
 		{#key transcriptJobId}
 			<TranscriptJob jobId={transcriptJobId} />
 		{/key}

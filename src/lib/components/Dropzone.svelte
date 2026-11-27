@@ -53,7 +53,7 @@
 	ondragleave={() => (dragging = false)}
 	ondrop={onDrop}
 	class={cn(
-		'border-input hover:border-ink hover:bg-wash has-[:focus-visible]:outline-signal flex cursor-pointer items-center gap-4 rounded-lg border border-dashed transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2',
+		'border-input bg-card hover:border-ink has-[:focus-visible]:outline-ink flex cursor-pointer items-center gap-4 rounded-lg border border-dashed transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2',
 		compact ? 'px-5 py-4' : 'min-h-44 flex-col justify-center px-6 py-10 text-center',
 		dragging && 'border-signal bg-signal-wash'
 	)}

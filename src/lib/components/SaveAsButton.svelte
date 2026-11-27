@@ -83,5 +83,5 @@
 	<p class="text-muted-foreground basis-full font-mono text-xs break-all">guardado en {savedTo}</p>
 {/if}
 {#if saveError}
-	<p class="basis-full text-xs text-red-800">{saveError}</p>
+	<p class="text-destructive basis-full text-sm" role="alert">{saveError}</p>
 {/if}

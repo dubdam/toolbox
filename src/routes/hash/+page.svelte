@@ -74,11 +74,9 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 <ToolHeader {tool} />
 
-<form method="POST" action="?/hash" enctype="multipart/form-data" use:enhance={onEnhance} class="space-y-4">
+<form method="POST" action="?/hash" enctype="multipart/form-data" use:enhance={onEnhance} class="max-w-3xl space-y-4">
 	<Dropzone
 		id="files"
 		name="files"
@@ -93,13 +91,12 @@
 		<Textarea
 			id="text"
 			name="text"
-			rows={5}
-			class="font-mono text-sm"
-			placeholder="se hashea en UTF-8, tal cual lo pegás"
+			class="min-h-28 font-mono text-sm"
+			placeholder="Se calcula sobre el texto tal cual lo pegás (UTF-8)"
 			bind:value={text}
 		/>
 		<p class="text-muted-foreground text-xs">
-			Incluye saltos de línea y espacios. Vacío no se hashea: usá un archivo vacío si hace falta.
+			Cuentan los saltos de línea y los espacios. Si lo dejás vacío no se calcula nada.
 		</p>
 	</div>
 	<div class="space-y-2">
@@ -115,9 +112,9 @@
 			Si lo llenás, soltá el archivo y se verifica. Acepta sha256sum, SHA256 (file) =, o hex.
 		</p>
 	</div>
-	<Button type="submit" disabled={pending}>Hashear</Button>
+	<Button type="submit" disabled={pending}>Calcular hash</Button>
 	{#if pending}
-		<p class="text-muted-foreground text-sm">Hasheando…</p>
+		<p class="text-muted-foreground text-sm">Calculando…</p>
 	{/if}
 </form>
 
@@ -166,6 +163,7 @@
 							<Button
 								size="sm"
 								variant="ghost"
+								aria-label="Copiar {labels[algo]}"
 								onclick={() => copy(item[algo], `${item.name}-${algo}`)}
 							>
 								{#if copied === `${item.name}-${algo}`}

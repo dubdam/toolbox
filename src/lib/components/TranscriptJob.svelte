@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Job } from '$lib/job';
-	import { Progress } from '$lib/components/ui/progress/index.js';
+	import Gauge from '$lib/components/Gauge.svelte';
 	import { Textarea } from '$lib/components/ui/textarea/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
 	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
@@ -35,7 +35,7 @@
 <section class="space-y-3">
 	<h2 class="text-sm font-medium">Transcripción</h2>
 	{#if job}
-		<Progress value={job.progress} />
+		<Gauge value={job.progress} />
 		<p class="text-muted-foreground font-mono text-sm">{job.message ?? job.status}</p>
 		{#if job.status === 'error'}
 			<Alert.Root variant="destructive">
@@ -50,6 +50,6 @@
 			</div>
 		{/if}
 	{:else}
-		<Progress value={0} />
+		<Gauge value={0} />
 	{/if}
 </section>

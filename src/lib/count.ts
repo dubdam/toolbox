@@ -61,7 +61,7 @@ export function formatCount(n: number): string {
 }
 
 export function formatReading(minutes: number): string {
-	if (minutes <= 0) return '—';
+	if (minutes <= 0) return '0 min';
 	if (minutes < 1) return 'menos de 1 min';
 	if (minutes < 10) return `≈ ${minutes.toFixed(1).replace('.', ',')} min`;
 	return `≈ ${Math.round(minutes)} min`;

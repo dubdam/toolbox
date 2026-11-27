@@ -68,8 +68,6 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 <ToolHeader {tool} />
 
 <div class="mb-4">
@@ -84,21 +82,22 @@
 	/>
 </div>
 
-<div class="grid gap-6 md:grid-cols-2">
+<div class="grid gap-x-10 gap-y-6 md:grid-cols-2">
 	<div class="space-y-2">
-		<Label for="dirty">Pegá acá (Word, Notion, Docs, web…)</Label>
+		<div class="flex h-8 items-center">
+			<Label for="dirty">Lo que copiaste (Word, Notion, Docs, web…)</Label>
+		</div>
 		<Textarea
 			id="dirty"
 			bind:value={dirty}
-			rows={14}
-			class="font-mono text-sm"
-			placeholder="Ctrl+V"
+			class="min-h-80 text-base"
+			placeholder="Pegá acá con Ctrl+V"
 			onpaste={onPaste}
 			oninput={onInput}
 		/>
 	</div>
 	<div class="space-y-2">
-		<div class="flex items-center justify-between gap-2">
+		<div class="flex h-8 items-center justify-between gap-2">
 			<Label for="clean">Limpio</Label>
 			<Button size="sm" variant="outline" disabled={!result.output} onclick={copyClean}>
 				{#if copied}
@@ -110,7 +109,13 @@
 				{/if}
 			</Button>
 		</div>
-		<Textarea id="clean" value={result.output} rows={14} readonly class="font-mono text-sm" />
+		<Textarea
+			id="clean"
+			value={result.output}
+			readonly
+			class="bg-background min-h-80 text-base"
+			placeholder="Acá aparece el texto limpio, listo para copiar."
+		/>
 	</div>
 </div>
 
@@ -126,7 +131,7 @@
 			<Badge variant="outline">{result.urlsCleaned} URL{result.urlsCleaned === 1 ? '' : 's'} limpias</Badge>
 		{/if}
 		{#if result.urlsUnwrapped}
-			<Badge variant="outline">{result.urlsUnwrapped} unwrap</Badge>
+			<Badge variant="outline">{result.urlsUnwrapped} redirector{result.urlsUnwrapped === 1 ? '' : 'es'} desarmado{result.urlsUnwrapped === 1 ? '' : 's'}</Badge>
 		{/if}
 		{#if !result.hadHtml && !result.invisibleChars && !result.urlsCleaned}
 			<p class="text-muted-foreground text-sm">Nada que limpiar.</p>

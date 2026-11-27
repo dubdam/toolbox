@@ -2,7 +2,10 @@
 	import { goto } from '$app/navigation';
 	import { readCounter, type Offer } from '$lib/detect';
 	import { handOff } from '$lib/handoff';
+	import Reading from '$lib/components/Reading.svelte';
+	import { fileFacts, linkFacts, textFacts, type Fact } from '$lib/sample';
 	import { toolIcons } from '$lib/tool-icons';
+	import { shortcutFor, toolGroups, tools } from '$lib/tools';
 	import { cn } from '$lib/utils.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import UploadIcon from '@lucide/svelte/icons/upload';
@@ -22,8 +25,43 @@
 			: readCounter({ kind: 'text', text, html: html ?? undefined })
 	);
 
+	const lines = $derived(
+		text
+			.split(/\r?\n/)
+			.map((l) => l.trim())
+			.filter(Boolean)
+	);
+	const allLinks = $derived(lines.length > 0 && lines.every((l) => /^https?:\/\//i.test(l) && URL.canParse(l)));
+	let measured = $state<Fact[]>([]);
+	const facts = $derived(
+		files.length ? measured : !text.trim() ? [] : allLinks ? linkFacts(lines) : textFacts(text)
+	);
+	const preview = $derived(
+		files.length === 1 && files[0]!.type.startsWith('image/') ? URL.createObjectURL(files[0]!) : null
+	);
+
 	$effect(() => {
 		area?.focus();
+	});
+
+	$effect(() => {
+		const current = files;
+		measured = [];
+		if (!current.length) return;
+		let stale = false;
+		void fileFacts(current).then((next) => {
+			if (!stale) measured = next;
+		});
+		return () => {
+			stale = true;
+		};
+	});
+
+	$effect(() => {
+		const url = preview;
+		return () => {
+			if (url) URL.revokeObjectURL(url);
+		};
 	});
 
 	function setFiles(list: FileList | File[] | null | undefined) {
@@ -128,24 +166,31 @@
 	ondrop={onDrop}
 />
 
-<section aria-labelledby="counter-title" class="mx-auto max-w-3xl">
-	<h1 id="counter-title" class="mb-4">¿Qué traés?</h1>
+<section aria-labelledby="counter-title">
+	<h1 id="counter-title" class="mb-5 text-4xl">¿Qué traés?</h1>
 
 	<div
 		class={cn(
-			'border-input relative rounded-lg border transition-colors focus-within:border-ink focus-within:ring-ink/10 focus-within:ring-4',
+			'border-input bg-card focus-within:border-ring focus-within:ring-ring/50 relative rounded-lg border transition-colors focus-within:ring-3',
 			dragging && 'border-signal bg-signal-wash border-dashed'
 		)}
 	>
 		{#if files.length}
-			<ul class="min-h-36 space-y-1 px-5 py-4">
-				{#each files as f (f.name + f.size)}
-					<li class="flex items-baseline justify-between gap-4">
-						<span class="text-ink truncate font-mono text-base">{f.name}</span>
-						<span class="text-ink-mute shrink-0 text-sm">{formatBytes(f.size)}</span>
-					</li>
-				{/each}
-			</ul>
+			<div class="flex min-h-48 items-start gap-6 px-6 py-5">
+				{#if preview}
+					<img src={preview} alt="" class="border-rule max-h-48 max-w-72 rounded-sm border object-contain" />
+				{/if}
+				<ul class="min-w-0 flex-1 space-y-1">
+					{#each files as f (f.name + f.size)}
+						<li class="flex items-baseline justify-between gap-4">
+							<span class="text-ink truncate font-mono text-lg">{f.name}</span>
+							{#if files.length > 1}
+								<span class="text-ink-mute shrink-0 font-mono text-sm">{formatBytes(f.size)}</span>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</div>
 		{:else}
 			<textarea
 				bind:this={area}
@@ -156,10 +201,18 @@
 				rows="5"
 				aria-label="Link, texto o archivo"
 				placeholder="Pegá un link o un texto, o soltá un archivo en cualquier parte"
-				class="text-ink placeholder:text-ink-mute/70 block min-h-36 w-full resize-y rounded-lg bg-transparent px-4 py-3 text-base outline-none"
+				class="text-ink placeholder:text-ink-mute block min-h-48 w-full resize-y rounded-lg bg-transparent px-6 py-5 text-xl outline-none"
 			></textarea>
 		{/if}
-		<div class="border-rule flex items-center justify-between gap-3 border-t px-3 py-2">
+		{#if reading}
+			<dl class="border-rule flex flex-wrap gap-x-12 gap-y-3 border-t px-6 py-4" aria-live="polite">
+				<Reading label="muestra" value={reading.what} size="lg" />
+				{#each facts as fact (fact.label)}
+					<Reading label={fact.label} value={fact.value} unit={fact.unit} size="lg" />
+				{/each}
+			</dl>
+		{/if}
+		<div class="border-rule flex items-center justify-between gap-3 border-t px-4 py-2">
 			<Button variant="ghost" size="sm" onclick={() => picker?.click()}>
 				<UploadIcon />
 				Elegir archivo
@@ -180,36 +233,68 @@
 			{/if}
 		</div>
 	</div>
-
-	{#if reading}
-		<div class="mt-6" aria-live="polite">
-			<p class="text-ink-mute mb-3 text-sm">{reading.what}</p>
-			<div class="grid gap-2 sm:grid-cols-2">
-				{#each reading.offers as offer, i (offer.tool + (offer.option ?? ''))}
-					{@const Icon = toolIcons[offer.tool]}
-					<button
-						type="button"
-						onclick={() => go(offer)}
-						class={cn(
-							'flex items-center gap-3 rounded-md border px-4 py-3 text-left transition-colors',
-							i === 0
-								? 'bg-ink border-ink text-primary-foreground hover:bg-ink/90'
-								: 'bg-card border-input text-ink hover:border-ink'
-						)}
-					>
-						<Icon class="size-5 shrink-0" aria-hidden="true" />
-						<span class="min-w-0 flex-1">
-							<span class="block font-semibold">{offer.label}</span>
-							<span class={cn('block text-sm', i === 0 ? 'text-primary-foreground/75' : 'text-ink-mute')}>
-								{offer.hint}
-							</span>
-						</span>
-						{#if i === 0 && !files.length}
-							<kbd class="text-primary-foreground/70 hidden font-mono text-xs sm:inline">Ctrl+Enter</kbd>
-						{/if}
-					</button>
-				{/each}
-			</div>
-		</div>
-	{/if}
 </section>
+
+{#if reading}
+	<section aria-labelledby="offers-title" aria-live="polite" class="mt-8">
+		<h2 id="offers-title" class="text-ink-mute mb-3 font-mono text-sm">Qué podés hacer con esto</h2>
+		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			{#each reading.offers as offer, i (offer.tool + (offer.option ?? ''))}
+				{@const Icon = toolIcons[offer.tool]}
+				<button
+					type="button"
+					onclick={() => go(offer)}
+					class={cn(
+						'flex items-center gap-3 rounded-md border px-5 py-4 text-left transition-colors',
+						i === 0
+							? 'bg-signal border-signal text-signal-ink hover:bg-signal/85'
+							: 'bg-card border-input text-ink hover:border-ink'
+					)}
+				>
+					<Icon class="size-5 shrink-0" aria-hidden="true" />
+					<span class="min-w-0 flex-1">
+						<span class="block text-lg font-semibold">{offer.label}</span>
+						<span class={cn('block text-sm', i === 0 ? 'text-signal-ink' : 'text-ink-mute')}>
+							{offer.hint}
+						</span>
+					</span>
+					{#if i === 0 && !files.length}
+						<kbd class="text-signal-ink hidden font-mono text-xs sm:inline">Ctrl+Enter</kbd>
+					{/if}
+				</button>
+			{/each}
+		</div>
+	</section>
+{:else}
+	<nav aria-labelledby="index-title" class="mt-10">
+		<h2 id="index-title" class="sr-only">Herramientas</h2>
+		<div class="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+			{#each toolGroups as group (group.id)}
+				<div>
+					<h3 class="text-ink-mute border-input border-b pb-2 font-mono text-sm">{group.label}</h3>
+					<ul>
+						{#each tools as tool, i (tool.slug)}
+							{#if tool.group === group.id}
+								{@const key = shortcutFor(i)}
+								<li class="border-rule border-b">
+									<a
+										href={tool.href}
+										class="hover:bg-wash -mx-2 flex items-baseline gap-3 rounded-sm px-2 py-3 no-underline"
+									>
+										<kbd class="text-ink-mute w-3 shrink-0 font-mono text-sm" title="Atajo de teclado"
+											>{key ?? ''}</kbd
+										>
+										<span class="min-w-0">
+											<span class="text-ink block text-lg font-semibold">{tool.name}</span>
+											<span class="text-ink-mute block text-sm">{tool.blurb}</span>
+										</span>
+									</a>
+								</li>
+							{/if}
+						{/each}
+					</ul>
+				</div>
+			{/each}
+		</div>
+	</nav>
+{/if}

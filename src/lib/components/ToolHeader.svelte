@@ -11,7 +11,7 @@
 	{#if tool.needsNet || children}
 		<p class="text-ink-mute flex flex-wrap gap-x-4 text-sm">
 			{#if tool.needsNet}
-				<span>El server local sale a internet; el browser no.</span>
+				<span>El link lo baja esta máquina, no un sitio ajeno.</span>
 			{/if}
 			{@render children?.()}
 		</p>

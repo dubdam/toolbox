@@ -35,10 +35,10 @@
 	};
 
 	function howLabel(how: string | null): string {
-		if (how === 'exiftool') return 'exiftool (sin re-encodear)';
-		if (how === 'sharp') return 'sharp (re-encodea la foto)';
-		if (how === 'ffmpeg') return 'ffmpeg (-map_metadata -1, copy)';
-		return 'no hay motor de strip';
+		if (how === 'exiftool') return 'sin tocar la imagen';
+		if (how === 'sharp') return 'vuelve a guardar la foto';
+		if (how === 'ffmpeg') return 'sin tocar el audio ni el video';
+		return 'no disponible';
 	}
 
 	onMount(() => {
@@ -50,11 +50,9 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 <ToolHeader {tool}>
 	{#if !exiftool}
-		<span class="text-destructive">Sin exiftool: las fotos se limpian re-encodeando.</span>
+		<span>exiftool no está instalado: las fotos se limpian volviéndolas a guardar, en vez de sacarles solo los datos.</span>
 	{/if}
 </ToolHeader>
 
@@ -63,7 +61,7 @@
 	action="?/inspect"
 	enctype="multipart/form-data"
 	use:enhance={onEnhance}
-	class="space-y-4"
+	class="max-w-3xl space-y-4"
 >
 	<Dropzone
 		id="file"
@@ -87,16 +85,16 @@
 {/if}
 
 {#if result}
-	<div class="mt-8 space-y-4">
+	<div class="mt-8 max-w-4xl space-y-4">
 		<div class="flex flex-wrap items-center gap-2">
 			<p class="font-mono text-sm">{result.storedName}</p>
 			{#if result.sensitiveCount}
-				<Badge variant="destructive">{result.sensitiveCount} sensibles (GPS/serial)</Badge>
+				<Badge variant="destructive">{result.sensitiveCount} datos sensibles (ubicación o número de serie)</Badge>
 			{:else}
-				<Badge variant="secondary">sin GPS/serial a la vista</Badge>
+				<Badge variant="secondary">sin ubicación ni número de serie a la vista</Badge>
 			{/if}
 			{#if form?.stripped}
-				<Badge variant="secondary">strip hecho</Badge>
+				<Badge variant="secondary">metadatos sacados</Badge>
 			{/if}
 		</div>
 
@@ -107,7 +105,7 @@
 			</form>
 		{:else}
 			<p class="text-muted-foreground text-sm">
-				Para strippear este tipo de archivo instalá exiftool.
+				Para sacarle los metadatos a este tipo de archivo hace falta instalar exiftool.
 			</p>
 		{/if}
 
@@ -120,7 +118,7 @@
 		{/if}
 
 		{#if !result.fields.length}
-			<p class="text-muted-foreground text-sm">No encontré tags. El archivo puede no tener metadatos.</p>
+			<p class="text-muted-foreground text-sm">No encontré metadatos en este archivo.</p>
 		{:else}
 			<div class="overflow-x-auto rounded-lg border text-sm">
 				<table class="w-full">

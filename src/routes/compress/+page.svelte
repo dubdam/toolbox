@@ -7,12 +7,12 @@
 	import { enhance } from '$app/forms';
 	import { toolBySlug } from '$lib/tools';
 	import { CONVERT_TARGETS, FORMAT_LABELS, type ConvertTarget } from '$lib/image-formats';
-	import { Badge } from '$lib/components/ui/badge/index.js';
+	import Gauge from '$lib/components/Gauge.svelte';
+	import Reading from '$lib/components/Reading.svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
 	import * as Alert from '$lib/components/ui/alert/index.js';
-	import * as Card from '$lib/components/ui/card/index.js';
 	import SaveAsButton from '$lib/components/SaveAsButton.svelte';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import type { ActionData } from './$types';
@@ -42,6 +42,11 @@
 		return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 	}
 
+	function splitBytes(n: number): { value: string; unit: string } {
+		const [value, unit] = formatBytes(n).split(' ');
+		return { value: value!, unit: unit! };
+	}
+
 	function savings(orig: number, out: number): string {
 		return `${Math.round((1 - out / orig) * 100)}%`;
 	}
@@ -62,8 +67,6 @@
 	});
 </script>
 
-<svelte:head><title>{tool.name} — toolbox</title></svelte:head>
-
 <ToolHeader {tool} />
 
 <form
@@ -71,7 +74,7 @@
 	action="?/compress"
 	enctype="multipart/form-data"
 	use:enhance={onEnhance}
-	class="space-y-5"
+	class="max-w-3xl space-y-5"
 >
 	<div class="flex flex-wrap items-end gap-x-8 gap-y-4">
 		<div class="space-y-2">
@@ -150,36 +153,52 @@
 {/if}
 
 {#if form?.results?.length}
-	<div class="mt-8 grid gap-4">
+	<ul class="border-rule mt-8 border-t">
 		{#each form.results as item (item.outputName)}
-			<Card.Root>
-				<Card.Header>
-					<Card.Title class="font-mono text-base">{item.outputName}</Card.Title>
-					<Card.Description>
-						{item.width}×{item.height}
-						{#if item.inputFormat !== item.format}
-							· {FORMAT_LABELS[item.inputFormat]} → {FORMAT_LABELS[item.format]}
-						{:else}
-							· {FORMAT_LABELS[item.format]}
+			{@const before = splitBytes(item.originalBytes)}
+			{@const after = splitBytes(item.outputBytes)}
+			{@const lighter = item.outputBytes < item.originalBytes}
+			<li
+				class="border-rule grid items-start gap-x-14 gap-y-4 border-b py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+			>
+				<div class="space-y-3">
+					<div>
+						<p class="text-ink font-mono text-base break-all">{item.outputName}</p>
+						<p class="text-ink-mute text-sm">
+							{item.width}×{item.height}
+							{#if item.inputFormat !== item.format}
+								· {FORMAT_LABELS[item.inputFormat]} → {FORMAT_LABELS[item.format]}
+							{:else}
+								· {FORMAT_LABELS[item.format]}
+							{/if}
+						</p>
+					</div>
+					<div class="flex flex-wrap items-center gap-2">
+						<SaveAsButton fields={{ name: item.outputName }} />
+					</div>
+				</div>
+				<div class="space-y-3">
+					<dl class="flex flex-wrap gap-x-12 gap-y-3">
+						<Reading label="antes" value={before.value} unit={before.unit} size="lg" />
+						<Reading label="después" value={after.value} unit={after.unit} size="lg" />
+						{#if lighter}
+							<Reading label="ahorro" value={savings(item.originalBytes, item.outputBytes)} size="lg" />
 						{/if}
-						{#if item.keptOriginal}
-							· no mejoró, dejé el original
-						{/if}
-					</Card.Description>
-				</Card.Header>
-				<Card.Content class="flex flex-wrap gap-3 text-sm">
-					<span>antes {formatBytes(item.originalBytes)}</span>
-					<span>después {formatBytes(item.outputBytes)}</span>
-					{#if item.outputBytes < item.originalBytes}
-						<Badge variant="secondary">-{savings(item.originalBytes, item.outputBytes)}</Badge>
-					{:else if !item.keptOriginal}
-						<Badge variant="outline">pesa más que el original</Badge>
+					</dl>
+					{#if lighter}
+						<Gauge
+							value={(item.outputBytes / item.originalBytes) * 100}
+							label="Peso final respecto del original"
+							tone="ink"
+						/>
+						<p class="text-ink-mute text-xs">Cuánto pesa ahora respecto del original.</p>
+					{:else if item.keptOriginal}
+						<p class="text-ink-mute text-sm">No se pudo achicar más: te dejé el original.</p>
+					{:else}
+						<p class="text-ink-mute text-sm">En este formato pesa más que el original.</p>
 					{/if}
-				</Card.Content>
-				<Card.Footer class="flex flex-wrap items-center gap-2">
-					<SaveAsButton fields={{ name: item.outputName }} />
-				</Card.Footer>
-			</Card.Root>
+				</div>
+			</li>
 		{/each}
-	</div>
+	</ul>
 {/if}
