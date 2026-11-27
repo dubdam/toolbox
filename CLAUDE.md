@@ -57,13 +57,18 @@ No hay. No `deploy.sh`, no systemd, no nginx. Es un proceso local.
 - Jobs largos: no un form action que espera el archivo final. Crear job, SSE de progreso, archivo en `storage/` al terminar.
 - Sin comentarios salvo cuando el "por qué" no es obvio.
 - Prosa y docs en castellano rioplatense; código, commits e identificadores en inglés.
-- **Proyecto didáctico**: Adam está aprendiendo SvelteKit con este repo. La enseñanza va en la conversación, en ciclos cortos. Docs del repo: solo NORTH y CLAUDE.
+- **Proyecto didáctico**: Adam está aprendiendo SvelteKit con este repo. La enseñanza va en la conversación, en ciclos cortos. Docs del repo: NORTH, CLAUDE y DESIGN. Las auditorías de diseño van en `anti-slop/`.
 - Componentes shadcn que falten se agregan con `bunx shadcn-svelte@latest add <nombre>`, no se reimplementan.
 - La estética default de shadcn (slate, dashboard genérico) **no** es la identidad.
 
 ## Diseño
 
-Metáfora visual: abierta. Se elige al construir la primera pantalla. Hasta entonces: shadcn como cimiento, no como look final.
+La dirección vive en `DESIGN.md`: leerlo antes de tocar cualquier pantalla. En corto: laboratorio, minimalista, gris cálido en claro y negro neutro en oscuro, una sola señal naranja para la acción principal y lo que está en proceso.
+
+- Piezas propias: `Reading.svelte` (lectura de instrumento: rótulo, valor en mono, unidad), `Gauge.svelte` (regla graduada para progreso y comparaciones), `ThemeToggle.svelte`.
+- Los colores salen de los tokens de `src/routes/layout.css`. No usar colores sueltos de Tailwind (`text-red-800`).
+- Todo en `rem`: el tamaño base crece con el ancho de la ventana. Verificar a 1920 px de ancho, que es como se usa.
+- Los dos temas tienen que funcionar en cada pantalla nueva.
 
 ## Reglas inviolables
 
@@ -94,8 +99,16 @@ src/
       markdown.ts
       cut.ts
       hash.ts
+    sample.ts          # mide lo que entra en la portada (solo cliente)
     components/
       ui/              # shadcn-svelte
+      Reading.svelte   # lectura de instrumento
+      Gauge.svelte     # regla graduada
+      ThemeToggle.svelte
+      Dropzone.svelte
+      Choice.svelte
+      SaveAsButton.svelte
+      ToolHeader.svelte
   routes/
     +layout.svelte     # shell: nav de tools
     +page.svelte       # índice / hub
@@ -111,8 +124,10 @@ src/
     qr/
     count/
 storage/               # gitignored
+anti-slop/             # auditorías de diseño
 NORTH.md
 CLAUDE.md
+DESIGN.md
 ```
 
 ## Comandos comunes

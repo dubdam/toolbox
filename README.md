@@ -4,9 +4,9 @@ Ferretería local: utilidades que reemplazan sitios ajenos (xdownload, TinyPNG, 
 
 Local hardware store: replacements for third-party web utilities (xdownload, TinyPNG, metadata strippers, transcription). Runs at `http://127.0.0.1:3460`. The browser does not talk to the internet.
 
-**v0:** downloader (YouTube/X) · image compressor/converter (WebP, AVIF, JPG, PNG, resize) · Markdown (ByteMD) · URL cleaner · metadata · transcription (OpenAI).
+**Herramientas / Tools:** bajar y transcribir (YouTube/X, OpenAI) · recortar audio y video · portapapeles (HTML a texto o Markdown) · limpiar URLs · Markdown · contar · imágenes (comprimir, convertir, achicar) · metadatos · hash · QR.
 
-[NORTH.md](NORTH.md) · [CLAUDE.md](CLAUDE.md) · [MIT](LICENSE)
+[NORTH.md](NORTH.md) · [DESIGN.md](DESIGN.md) · [CLAUDE.md](CLAUDE.md) · [MIT](LICENSE)
 
 ---
 
@@ -15,7 +15,7 @@ Local hardware store: replacements for third-party web utilities (xdownload, Tin
 ### Requisitos
 
 - [Bun](https://bun.sh)
-- `yt-dlp` y `ffmpeg` en PATH (downloader; ffmpeg también para video)
+- `yt-dlp` y `ffmpeg` (con `ffprobe`) en PATH: bajar, recortar y metadatos de video
 - `exiftool` opcional (metadatos sin re-encodear fotos)
 - `OPENAI_API_KEY` solo si usás transcripción
 
@@ -57,7 +57,7 @@ Default `gpt-transcribe`. Opción `whisper-1`. El audio **sale a OpenAI**. El re
 ### Requirements
 
 - [Bun](https://bun.sh)
-- `yt-dlp` and `ffmpeg` on PATH (downloader; ffmpeg also for video)
+- `yt-dlp` and `ffmpeg` (with `ffprobe`) on PATH: download, cut and video metadata
 - `exiftool` optional (strip photo metadata without re-encoding)
 - `OPENAI_API_KEY` only if you use transcription
 

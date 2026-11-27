@@ -106,7 +106,7 @@ v0 es exitosa si después de dos semanas esas pestañas de terceros no se abren 
 - Local-first. Sin dominio público en v0.
 - Forma: app web local. El proceso escucha **solo en `127.0.0.1`**. Ni LAN, ni VPS, ni nginx en v0.
 - Host: **SvelteKit + Bun**.
-- UI: **shadcn-svelte** (componentes en el repo, sobre Bits UI). Tailwind v4 queda como motor de estilos de shadcn, no como capa en la que se diseña a mano. Puerto **3460**, bind `127.0.0.1`. La metáfora visual se elige en la primera pantalla.
+- UI: **shadcn-svelte** (componentes en el repo, sobre Bits UI). Tailwind v4 queda como motor de estilos de shadcn, no como capa en la que se diseña a mano. Puerto **3460**, bind `127.0.0.1`. La identidad visual es de laboratorio y vive en `DESIGN.md`.
 - Ángulo: pro-privacidad como *por qué* es local, no como suite de privacidad.
 - Seis tools en v0, lista de arriba. EXIF se amplía a **Metadatos**. Se suma **Limpiar URLs**.
 - Un downloader para X y YouTube, no dos tools.
@@ -120,7 +120,7 @@ v0 es exitosa si después de dos semanas esas pestañas de terceros no se abren 
 
 ## Decisiones abiertas
 
-Ninguna de producto/stack para v0. Metáfora visual: abierta, se decide al construir la primera pantalla.
+Ninguna de producto/stack para v0.
 
 ## Visión a futuro
 
