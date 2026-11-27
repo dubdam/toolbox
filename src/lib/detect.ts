@@ -1,4 +1,5 @@
 import { allowedDownloadUrl } from './download-url';
+import { IMAGE_EXTENSIONS } from './image-formats';
 import type { ToolSlug } from './tools';
 
 export type Counter =
@@ -33,9 +34,15 @@ function ext(name: string): string {
 	return dot < 0 ? '' : name.slice(dot + 1).toLowerCase();
 }
 
-function isCompressible(f: { name: string; type: string }): boolean {
-	return f.type === 'image/png' || f.type === 'image/jpeg' || ['png', 'jpg', 'jpeg'].includes(ext(f.name));
+function isImage(f: { name: string; type: string }): boolean {
+	return f.type.startsWith('image/') || IMAGE_EXTENSIONS.includes(ext(f.name));
 }
+
+function isSvg(f: { name: string; type: string }): boolean {
+	return f.type === 'image/svg+xml' || ext(f.name) === 'svg';
+}
+
+const toWebp: Offer = { tool: 'compress', label: 'Convertir a WebP', hint: 'o AVIF, JPG, PNG; achicar', option: 'webp' };
 
 function isMedia(f: { name: string; type: string }): boolean {
 	return (
@@ -54,8 +61,11 @@ const hashOffer: Offer = { tool: 'hash', label: 'Calcular hash', hint: 'SHA-256,
 function readFiles(files: { name: string; type: string }[]): Reading {
 	if (files.length > 1) {
 		const offers: Offer[] = [];
-		if (files.every(isCompressible)) {
-			offers.push({ tool: 'compress', label: 'Comprimir todas', hint: 'PNG/JPG, antes y después' });
+		if (files.every(isImage)) {
+			offers.push(
+				{ tool: 'compress', label: 'Comprimir todas', hint: 'mismo formato, antes y después' },
+				{ ...toWebp, label: 'Convertir todas a WebP' }
+			);
 		}
 		offers.push({ tool: 'hash', label: 'Hash de todos', hint: 'y ver si son iguales' });
 		return { what: `${files.length} archivos`, offers };
@@ -73,9 +83,13 @@ function readFiles(files: { name: string; type: string }[]): Reading {
 			]
 		};
 	}
-	if (f.type.startsWith('image/')) {
+	if (isImage(f)) {
 		const offers: Offer[] = [];
-		if (isCompressible(f)) offers.push({ tool: 'compress', label: 'Comprimir', hint: 'menos peso, misma pinta' });
+		if (isSvg(f)) {
+			offers.push({ tool: 'compress', label: 'Pasar a PNG', hint: 'o WebP, con el ancho que quieras', option: 'png' });
+		} else {
+			offers.push({ tool: 'compress', label: 'Comprimir', hint: 'menos peso, misma pinta' }, toWebp);
+		}
 		offers.push(
 			{ tool: 'metadata', label: 'Ver y sacar metadatos', hint: 'GPS, cámara, fechas' },
 			{ tool: 'qr', label: 'Leer QR', hint: 'si la imagen tiene uno', option: 'read' },

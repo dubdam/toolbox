@@ -2,7 +2,13 @@ import { fail } from '@sveltejs/kit';
 import { existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { z } from 'zod';
-import { compressImage, CompressError, type CompressOk } from '$lib/server/compress';
+import {
+	compressImage,
+	CompressError,
+	CONVERT_TARGETS,
+	MAX_WIDTH_LIMIT,
+	type CompressOk
+} from '$lib/server/compress';
 import { saveAction } from '$lib/server/save-dialog';
 import { containedIn } from '$lib/server/safe-name';
 import { toolDir } from '$lib/server/storage';
@@ -13,6 +19,13 @@ const nameSchema = z
 	.max(200)
 	.regex(/^[a-zA-Z0-9._-]+$/);
 
+const optionsSchema = z.object({
+	format: z.enum(CONVERT_TARGETS).default('keep'),
+	maxWidth: z.coerce.number().int().min(16).max(MAX_WIDTH_LIMIT).optional()
+});
+
+const EMPTY_MSG = 'soltá o elegí una imagen';
+
 export type CompressView = Omit<CompressOk, 'outputPath'>;
 
 export const actions = {
@@ -20,8 +33,18 @@ export const actions = {
 		const data = await request.formData();
 		const files = data.getAll('images');
 		if (files.length === 0) {
-			return fail(400, { message: 'soltá o elegí un PNG o JPG' });
+			return fail(400, { message: EMPTY_MSG });
 		}
+
+		const rawWidth = String(data.get('maxWidth') ?? '').trim();
+		const parsed = optionsSchema.safeParse({
+			format: data.get('format') ?? 'keep',
+			maxWidth: rawWidth === '' ? undefined : rawWidth
+		});
+		if (!parsed.success) {
+			return fail(400, { message: `ancho máximo: un entero entre 16 y ${MAX_WIDTH_LIMIT}` });
+		}
+		const options = parsed.data;
 
 		const results: CompressView[] = [];
 		const errors: string[] = [];
@@ -30,25 +53,21 @@ export const actions = {
 			if (!(file instanceof File) || file.size === 0) continue;
 			const buf = new Uint8Array(await file.arrayBuffer());
 			try {
-				const result = await compressImage(buf, file.name);
-				results.push({
-					originalName: result.originalName,
-					outputName: result.outputName,
-					originalBytes: result.originalBytes,
-					outputBytes: result.outputBytes,
-					width: result.width,
-					height: result.height,
-					format: result.format,
-					keptOriginal: result.keptOriginal
-				});
+				const { outputPath: _omit, ...view } = await compressImage(
+					buf,
+					file.name,
+					toolDir('compress'),
+					options
+				);
+				results.push(view);
 			} catch (err) {
-				const msg = err instanceof CompressError ? err.message : 'no pude comprimir';
+				const msg = err instanceof CompressError ? err.message : 'no pude procesar la imagen';
 				errors.push(`${file.name}: ${msg}`);
 			}
 		}
 
 		if (results.length === 0) {
-			return fail(400, { message: errors[0] ?? 'soltá o elegí un PNG o JPG' });
+			return fail(400, { message: errors[0] ?? EMPTY_MSG });
 		}
 
 		return { results, errors };

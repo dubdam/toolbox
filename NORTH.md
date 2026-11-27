@@ -42,7 +42,7 @@ Además de las seis de v0:
 ## Alcance v0 (seis tools)
 
 1. **Downloader** — pegar URL de X o YouTube → video o audio en disco. Equivalente local de xdownload, con YouTube incluido. Un solo tool, no dos.
-2. **Compresor** — PNG/JPG, drop de archivos, preview de peso antes/después. Equivalente local de TinyPNG.
+2. **Compresor** — PNG/JPG, drop de archivos, preview de peso antes/después. Equivalente local de TinyPNG. (Post-v0 absorbió convertir y redimensionar: ver Decisiones.)
 3. **Markdown** — abrir un `.md` o pegar con Ctrl+V, verlo y editarlo con **ByteMD** (split fuente/preview, GFM). Guardar copia en `storage/markdown` o bajar el archivo. No reemplaza Obsidian: es un archivo suelto, no un vault.
 4. **Transcripción** — audio/video → texto vía **OpenAI API**. Default **`gpt-transcribe`**. Opción **`whisper-1`** (Whisper hosteado, no local). ffmpeg extrae audio si hace falta.
 5. **Metadatos** — **ver** y **sacar** metadatos de foto, video y audio (cámara, GPS, fechas, software). EXIF es el caso principal, no el límite de formatos.
@@ -52,7 +52,6 @@ Además de las seis de v0:
 
 - Splitter / merge de PDFs.
 - Hilo de X → Markdown.
-- Convertir/redimensionar a WebP/AVIF (puede colgarse del compresor después; no es tool nueva).
 - OCR, quitar fondo, favicon/OG generator.
 - Cifrar/descifrar (`age`), redactar PDF.
 - Seguir redirects / expandir shortlinks (la tool de URLs no hereda red).
@@ -62,7 +61,6 @@ Además de las seis de v0:
 ## Backlog (post v0, sin orden)
 
 - Hilo de X → Markdown.
-- Convertir/redimensionar imágenes (WebP/AVIF, resize) como extra del compresor.
 - Splitter de PDFs.
 - Cifrar/descifrar con `age`.
 - URL inspector: botón “seguir redirects” (red explícita, no default).
@@ -112,6 +110,7 @@ v0 es exitosa si después de dos semanas esas pestañas de terceros no se abren 
 - Ángulo: pro-privacidad como *por qué* es local, no como suite de privacidad.
 - Seis tools en v0, lista de arriba. EXIF se amplía a **Metadatos**. Se suma **Limpiar URLs**.
 - Un downloader para X y YouTube, no dos tools.
+- **Comprimir y convertir imágenes es una sola pantalla** (`/compress`). Entra JPG, PNG, WebP, GIF, AVIF, TIFF o SVG; sale el mismo formato comprimido, o WebP/AVIF/JPG/PNG, con ancho máximo opcional. SVG siempre se rasteriza (a PNG por default). Todo con sharp, sin ImageMagick. No es una tool nueva: el conversor se colgó del compresor, como decía el backlog.
 - **Descargar y transcribir es una sola pantalla** (`/download`): desde un link (video, audio, solo transcripción, o video/audio + transcripción) o desde un archivo. `/transcribe` redirige ahí. Desde un link, la transcripción usa primero los **subtítulos del video** (manuales > automáticos en el idioma original), gratis y sin mandar audio a nadie; si no hay, o si se elige “siempre OpenAI”, se baja solo el audio y va a OpenAI.
 - Markdown: **ByteMD** (v1, `bytemd` + `@bytemd/plugin-gfm` + highlight). Visor y editor. No Milkdown, no Carta. HashMD (v2) cuando esté estable.
 - Motores: tabla de arriba. ffmpeg es cimiento transversal, no accesorio del downloader.

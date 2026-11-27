@@ -32,7 +32,23 @@ describe('readCounter', () => {
 
 	test('png offers compress, metadata, qr read', () => {
 		const r = readCounter({ kind: 'files', files: [{ name: 'x.png', type: 'image/png' }] });
-		expect(tools(r)).toEqual(['compress:', 'metadata:', 'qr:read', 'hash:']);
+		expect(tools(r)).toEqual(['compress:', 'compress:webp', 'metadata:', 'qr:read', 'hash:']);
+	});
+
+	test('svg offers rasterize first', () => {
+		const r = readCounter({ kind: 'files', files: [{ name: 'logo.svg', type: 'image/svg+xml' }] });
+		expect(tools(r)?.[0]).toBe('compress:png');
+	});
+
+	test('several images offer compress and convert', () => {
+		const r = readCounter({
+			kind: 'files',
+			files: [
+				{ name: 'a.webp', type: 'image/webp' },
+				{ name: 'b.jpg', type: 'image/jpeg' }
+			]
+		});
+		expect(tools(r)?.slice(0, 2)).toEqual(['compress:', 'compress:webp']);
 	});
 
 	test('audio offers transcribe and cut', () => {

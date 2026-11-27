@@ -1,9 +1,24 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
-import sharp from 'sharp';
+import sharp, { type Sharp } from 'sharp';
 import { ensureStorage, toolDir } from './storage';
 
-export type ImageFormat = 'jpeg' | 'png';
+import {
+	CONVERT_TARGETS,
+	type ConvertTarget,
+	type InputFormat,
+	type OutputFormat
+} from '$lib/image-formats';
+
+export { CONVERT_TARGETS, type ConvertTarget, type InputFormat, type OutputFormat };
+export type ImageFormat = OutputFormat;
+
+export const MAX_WIDTH_LIMIT = 10000;
+
+export interface CompressOptions {
+	format?: ConvertTarget;
+	maxWidth?: number;
+}
 
 export interface CompressOk {
 	originalName: string;
@@ -13,7 +28,8 @@ export interface CompressOk {
 	outputBytes: number;
 	width: number;
 	height: number;
-	format: ImageFormat;
+	inputFormat: InputFormat;
+	format: OutputFormat;
 	keptOriginal: boolean;
 }
 
@@ -24,22 +40,28 @@ export class CompressError extends Error {
 	}
 }
 
-export function sniffImage(buf: Uint8Array): ImageFormat | null {
+function ascii(buf: Uint8Array, start: number, end: number): string {
+	return String.fromCharCode(...buf.slice(start, end));
+}
+
+export function sniffImage(buf: Uint8Array): InputFormat | null {
 	if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
-	if (
-		buf.length >= 8 &&
-		buf[0] === 0x89 &&
-		buf[1] === 0x50 &&
-		buf[2] === 0x4e &&
-		buf[3] === 0x47 &&
-		buf[4] === 0x0d &&
-		buf[5] === 0x0a &&
-		buf[6] === 0x1a &&
-		buf[7] === 0x0a
-	) {
-		return 'png';
-	}
+	if (buf.length >= 8 && ascii(buf, 0, 8) === '\x89PNG\r\n\x1a\n') return 'png';
+	if (buf.length >= 12 && ascii(buf, 0, 4) === 'RIFF' && ascii(buf, 8, 12) === 'WEBP') return 'webp';
+	if (buf.length >= 6 && /^GIF8[79]a$/.test(ascii(buf, 0, 6))) return 'gif';
+	if (buf.length >= 12 && ascii(buf, 4, 8) === 'ftyp' && /^avi[fs]$/.test(ascii(buf, 8, 12))) return 'avif';
+	if (buf.length >= 4 && ['II*\0', 'MM\0*'].includes(ascii(buf, 0, 4))) return 'tiff';
+	if (looksLikeSvg(buf)) return 'svg';
 	return null;
+}
+
+function looksLikeSvg(buf: Uint8Array): boolean {
+	const head = new TextDecoder('utf-8', { fatal: false })
+		.decode(buf.slice(0, 2048))
+		.replace(/^﻿/, '')
+		.trimStart();
+	if (!head.startsWith('<')) return false;
+	return /<svg[\s>]/i.test(head);
 }
 
 export function safeBasename(name: string): string {
@@ -47,11 +69,19 @@ export function safeBasename(name: string): string {
 	return base || 'image';
 }
 
-function outputName(originalName: string, format: ImageFormat): string {
+const EXT: Record<OutputFormat, string> = {
+	jpeg: '.jpg',
+	png: '.png',
+	webp: '.webp',
+	avif: '.avif',
+	gif: '.gif',
+	tiff: '.tiff'
+};
+
+function outputName(originalName: string, format: OutputFormat, suffix: string): string {
 	const safe = safeBasename(originalName);
 	const stem = safe.replace(/\.[^.]+$/, '') || 'image';
-	const ext = format === 'jpeg' ? '.jpg' : '.png';
-	return `${stem}-min${ext}`;
+	return `${stem}${suffix}${EXT[format]}`;
 }
 
 function uniquePath(dir: string, name: string): string {
@@ -66,32 +96,69 @@ function uniquePath(dir: string, name: string): string {
 	return candidate;
 }
 
+export function resolveOutput(input: InputFormat, target: ConvertTarget): OutputFormat {
+	if (target !== 'keep') return target;
+	return input === 'svg' ? 'png' : input;
+}
+
+export function encode(image: Sharp, format: OutputFormat): Sharp {
+	switch (format) {
+		case 'jpeg':
+			return image.flatten({ background: '#ffffff' }).jpeg({ quality: 80, mozjpeg: true });
+		case 'png':
+			return image.png({ compressionLevel: 9, effort: 10, palette: true, quality: 80 });
+		case 'webp':
+			return image.webp({ quality: 80, effort: 6 });
+		case 'avif':
+			return image.avif({ quality: 60, effort: 6 });
+		case 'gif':
+			return image.gif();
+		case 'tiff':
+			return image.tiff({ compression: 'lzw' });
+	}
+}
+
 export async function compressImage(
 	input: Uint8Array,
 	originalName: string,
-	outDir = toolDir('compress')
+	outDir = toolDir('compress'),
+	options: CompressOptions = {}
 ): Promise<CompressOk> {
-	const format = sniffImage(input);
-	if (!format) {
-		throw new CompressError('solo PNG o JPG (se mira el archivo, no la extensión)');
+	const inputFormat = sniffImage(input);
+	if (!inputFormat) {
+		throw new CompressError('solo imágenes: JPG, PNG, WebP, GIF, AVIF, TIFF o SVG (se mira el archivo, no la extensión)');
 	}
+
+	const target = options.format ?? 'keep';
+	const format = resolveOutput(inputFormat, target);
+	const maxWidth = options.maxWidth;
+	const sameFormat = format === inputFormat;
 
 	ensureStorage();
 	mkdirSync(outDir, { recursive: true });
 
-	const image = sharp(input, { failOn: 'none' });
+	const animated = format === 'gif' || format === 'webp';
+	let image = sharp(input, { failOn: 'none', animated }).rotate();
 	const meta = await image.metadata();
-	const pipeline =
-		format === 'jpeg'
-			? image.jpeg({ quality: 80, mozjpeg: true })
-			: image.png({ compressionLevel: 9, effort: 10, palette: true, quality: 80 });
+	const resized = Boolean(maxWidth && (inputFormat === 'svg' || (meta.width && maxWidth < meta.width)));
+	if (resized) image = image.resize({ width: maxWidth, withoutEnlargement: inputFormat !== 'svg' });
 
-	const compressed = await pipeline.toBuffer({ resolveWithObject: true });
-	const keptOriginal = compressed.data.length >= input.length;
-	const outBuf = keptOriginal ? Buffer.from(input) : compressed.data;
-	const name = uniquePath(outDir, outputName(originalName, format));
+	const encoded = await encode(image, format)
+		.toBuffer({ resolveWithObject: true })
+		.catch((err: unknown) => {
+			const detail = err instanceof Error ? err.message : '';
+			throw new CompressError(`no pude leer la imagen${detail ? `: ${detail}` : ''}`);
+		});
+
+	const canKeep = sameFormat && !resized;
+	const keptOriginal = canKeep && encoded.data.length >= input.length;
+	const outBuf = keptOriginal ? Buffer.from(input) : encoded.data;
+	const suffix = resized ? `-${encoded.info.width}w` : sameFormat ? '-min' : '';
+	const name = uniquePath(outDir, outputName(originalName, format, suffix));
 	const outputPath = join(outDir, name);
 	writeFileSync(outputPath, outBuf);
+
+	const frameHeight = encoded.info.pageHeight ?? encoded.info.height;
 
 	return {
 		originalName,
@@ -99,8 +166,9 @@ export async function compressImage(
 		outputPath,
 		originalBytes: input.length,
 		outputBytes: outBuf.length,
-		width: compressed.info.width || meta.width || 0,
-		height: compressed.info.height || meta.height || 0,
+		width: encoded.info.width || meta.width || 0,
+		height: frameHeight || meta.height || 0,
+		inputFormat,
 		format,
 		keptOriginal
 	};

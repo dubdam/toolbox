@@ -102,9 +102,9 @@ export const tools: ToolDef[] = [
 	{
 		slug: 'compress',
 		href: '/compress',
-		name: 'Compresor',
-		short: 'Comprimir',
-		blurb: 'PNG/JPG, drop, preview de peso antes y después.',
+		name: 'Comprimir y convertir',
+		short: 'Imágenes',
+		blurb: 'Menos peso, otro formato (WebP, AVIF, JPG, PNG) o más chica. Antes y después.',
 		group: 'archivo',
 		binaries: [],
 		needsNet: false

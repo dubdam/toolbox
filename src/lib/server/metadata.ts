@@ -217,7 +217,9 @@ export async function stripStored(storedName: string): Promise<InspectResult> {
 		const out =
 			format === 'png'
 				? await image.png().toBuffer()
-				: await image.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+				: format === 'webp'
+					? await image.webp({ quality: 90 }).toBuffer()
+					: await image.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
 		writeFileSync(dest, out);
 	} else if (how === 'ffmpeg' && b.ffmpeg) {
 		const { code, stderr } = await runCli([
