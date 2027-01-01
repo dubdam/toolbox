@@ -1,8 +1,8 @@
 # toolbox
 
-Ferretería local: utilidades que reemplazan sitios ajenos (xdownload, TinyPNG, strippers de metadatos, transcripción). Corre en `http://127.0.0.1:3460`. El browser no habla con internet.
+Caja de herramientas local: utilidades que reemplazan sitios ajenos (xdownload, TinyPNG, strippers de metadatos, transcripción). Corre en `http://127.0.0.1:3460`. El browser no habla con internet.
 
-Local hardware store: replacements for third-party web utilities (xdownload, TinyPNG, metadata strippers, transcription). Runs at `http://127.0.0.1:3460`. The browser does not talk to the internet.
+A local toolbox: replacements for third-party web utilities (xdownload, TinyPNG, metadata strippers, transcription). Runs at `http://127.0.0.1:3460`. The browser does not talk to the internet.
 
 [MIT](LICENSE)
 

@@ -10,3 +10,6 @@ storage/
 *.db-wal
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Notas internas, solo locales
+.claude/
