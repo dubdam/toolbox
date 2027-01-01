@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SunIcon from '@lucide/svelte/icons/sun';
@@ -24,8 +25,8 @@
 	type="button"
 	onclick={toggle}
 	aria-pressed={dark}
-	aria-label="Tema oscuro"
-	title={dark ? 'Pasar a claro' : 'Pasar a oscuro'}
+	aria-label={t('Tema oscuro')}
+	title={dark ? t('Pasar a claro') : t('Pasar a oscuro')}
 	class="text-ink-mute hover:text-ink hover:bg-wash flex size-9 shrink-0 items-center justify-center self-center rounded-md"
 >
 	{#if dark}

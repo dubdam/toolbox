@@ -26,7 +26,7 @@ A local toolbox: replacements for third-party web utilities (xdownload, TinyPNG,
 | Hash | SHA-256, SHA-512, BLAKE3, SHA-1 y MD5. Comparar archivos o verificar un hash publicado. |
 | QR | Crear (link, texto, Wi-Fi, contacto, Bitcoin, Lightning, Nostr) y leer desde una imagen. |
 
-En la portada pegás o soltás cualquier cosa y te ofrece las herramientas que sirven para eso. Los archivos se guardan con el diálogo “Guardar como” de Windows.
+En la portada pegás o soltás cualquier cosa y te ofrece las herramientas que sirven para eso. En Windows los archivos se guardan con el diálogo “Guardar como”; en macOS y Linux, como cualquier descarga del navegador. La interfaz está en español e inglés: se cambia con ES / EN, arriba a la derecha.
 
 ### Requisitos
 
@@ -49,7 +49,9 @@ El proceso **solo escucha en localhost**. No hay deploy ni nginx.
 
 URL amigable (sin editar hosts): [http://toolbox.localhost:3460/](http://toolbox.localhost:3460/) — Chrome/Edge/Firefox resuelven `*.localhost` a `127.0.0.1`.
 
-Desde el Explorador: doble click en `Abrir toolbox.cmd` (en esta carpeta). Arranca el server si hace falta y abre el browser.
+Para usarlo sin el modo desarrollo, en cualquier sistema: `bun run build` y después `bun run start`.
+
+En Windows, desde el Explorador: doble click en `Abrir toolbox.cmd` (en esta carpeta). Arranca el server si hace falta y abre el browser.
 
 Arranque al iniciar sesión de Windows:
 
@@ -60,7 +62,7 @@ bun run autostart:off  # sacarlo
 
 Sigue siendo `127.0.0.1:3460`. No se publica a la LAN.
 
-`.env` y `storage/` no van a git.
+`.env` y `storage/` no van a git. En `storage/` quedan copias de trabajo: se puede borrar cuando quieras.
 
 ### Transcripción
 
@@ -86,7 +88,7 @@ Default `gpt-transcribe`. Opción `whisper-1`. El audio **sale a OpenAI**. El re
 | Hash | SHA-256, SHA-512, BLAKE3, SHA-1 and MD5. Compare files or verify a published hash. |
 | QR | Create (link, text, Wi-Fi, contact, Bitcoin, Lightning, Nostr) and read from an image. |
 
-Paste or drop anything on the home page and it offers the tools that apply. Files are saved through the Windows "Save as" dialog. The interface is in Spanish.
+Paste or drop anything on the home page and it offers the tools that apply. On Windows, files are saved through the "Save as" dialog; on macOS and Linux, like any browser download. The interface comes in Spanish and English: switch with ES / EN, top right.
 
 ### Requirements
 
@@ -107,7 +109,9 @@ bun run check
 
 The process **listens on localhost only**. No deploy, no nginx.
 
-`.env` and `storage/` are gitignored.
+To run it outside development mode, on any system: `bun run build`, then `bun run start`.
+
+`.env` and `storage/` are gitignored. `storage/` holds working copies: delete it whenever you like.
 
 ### Transcription
 

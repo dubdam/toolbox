@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import Choice from '$lib/components/Choice.svelte';
 	import Dropzone from '$lib/components/Dropzone.svelte';
@@ -120,8 +121,8 @@
 
 {#if !ffmpeg || !ffprobe}
 	<Alert.Root variant="destructive" class="mb-6">
-		<Alert.Title>Falta {[!ffmpeg && 'ffmpeg', !ffprobe && 'ffprobe'].filter(Boolean).join(' y ')}</Alert.Title>
-		<Alert.Description>Instalalo y recargá. Las otras herramientas no dependen de esto.</Alert.Description>
+		<Alert.Title>{t('Falta {names}', { names: [!ffmpeg && 'ffmpeg', !ffprobe && 'ffprobe'].filter(Boolean).join(t(' y ')) })}</Alert.Title>
+		<Alert.Description>{t('Instalalo y recargá. Las otras herramientas no dependen de esto.')}</Alert.Description>
 	</Alert.Root>
 {/if}
 
@@ -152,20 +153,20 @@
 		name="file"
 		required
 		accept="audio/*,video/*"
-		title="Soltá un audio o video"
-		hint="mp4, mkv, webm, mp3, wav… No sale de la máquina."
+		title={t('Soltá un audio o video')}
+		hint={t('mp4, mkv, webm, mp3, wav… No sale de la máquina.')}
 		bind:input={inputEl}
 		onfiles={(_, el) => el.form?.requestSubmit()}
 	/>
 	{#if probing}
-		<p class="text-muted-foreground text-sm">Leyendo duración…</p>
+		<p class="text-muted-foreground text-sm">{t('Leyendo duración…')}</p>
 	{/if}
 </form>
 
 {#if form && 'probeError' in form && form.probeError}
 	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No pude leer el archivo</Alert.Title>
-		<Alert.Description>{form.probeError}</Alert.Description>
+		<Alert.Title>{t('No pude leer el archivo')}</Alert.Title>
+		<Alert.Description>{tm(form.probeError)}</Alert.Description>
 	</Alert.Root>
 {/if}
 
@@ -213,19 +214,20 @@
 
 		{#if playerBroken}
 			<Alert.Root>
-				<Alert.Title>El navegador no sabe reproducir este formato</Alert.Title>
+				<Alert.Title>{t('El navegador no sabe reproducir este formato')}</Alert.Title>
 				<Alert.Description>
-					Pasa con {upload.format || 'algunos contenedores'} (mkv, avi…). El recorte igual funciona:
-					escribí los tiempos a mano.
+					{t('Pasa con {format} (mkv, avi…). El recorte igual funciona: escribí los tiempos a mano.', {
+						format: upload.format || t('algunos contenedores')
+					})}
 				</Alert.Description>
 			</Alert.Root>
 		{:else}
 			<div class="flex flex-wrap items-center gap-2">
 				<Button size="sm" variant="outline" type="button" onclick={() => (startRaw = formatStamp(position))}>
-					Marcar inicio
+					{t('Marcar inicio')}
 				</Button>
 				<Button size="sm" variant="outline" type="button" onclick={() => (endRaw = formatStamp(position))}>
-					Marcar fin
+					{t('Marcar fin')}
 				</Button>
 				<span class="text-muted-foreground font-mono text-xs">{formatStamp(position)}</span>
 			</div>
@@ -254,7 +256,7 @@
 		<div class="grid gap-4 sm:grid-cols-2">
 			<div class="flex items-end gap-2">
 				<div class="flex-1 space-y-2">
-					<Label for="start">Inicio</Label>
+					<Label for="start">{t('Inicio')}</Label>
 					<Input
 						id="start"
 						name="start"
@@ -267,7 +269,7 @@
 					size="icon-sm"
 					variant="outline"
 					type="button"
-					title="Ir a este punto en el reproductor"
+					title={t('Ir a este punto en el reproductor')}
 					disabled={playerBroken || startSec == null}
 					onclick={() => seek(startSec ?? 0)}
 				>
@@ -276,14 +278,14 @@
 			</div>
 			<div class="flex items-end gap-2">
 				<div class="flex-1 space-y-2">
-					<Label for="end">Fin (vacío = hasta el final)</Label>
+					<Label for="end">{t('Fin (vacío = hasta el final)')}</Label>
 					<Input id="end" name="end" bind:value={endRaw} class="font-mono" placeholder="00:17:08" />
 				</div>
 				<Button
 					size="icon-sm"
 					variant="outline"
 					type="button"
-					title="Ir a este punto en el reproductor"
+					title={t('Ir a este punto en el reproductor')}
 					disabled={playerBroken || endSec == null}
 					onclick={() => seek(endSec ?? 0)}
 				>
@@ -292,56 +294,56 @@
 			</div>
 		</div>
 		{#if startSec == null}
-			<p class="text-destructive text-sm">Inicio inválido.</p>
+			<p class="text-destructive text-sm">{t('Inicio inválido.')}</p>
 		{:else if endRaw.trim() && endSec == null}
-			<p class="text-destructive text-sm">Fin inválido.</p>
+			<p class="text-destructive text-sm">{t('Fin inválido.')}</p>
 		{:else if endSec != null && startSec != null && endSec <= startSec}
-			<p class="text-destructive text-sm">El fin tiene que ser después del inicio.</p>
+			<p class="text-destructive text-sm">{t('El fin tiene que ser después del inicio.')}</p>
 		{:else}
 			<p class="text-muted-foreground text-xs">
-				Fragmento: {formatClock(startSec ?? 0)} → {formatClock(endSec ?? upload.duration)}
+				{t('Fragmento:')} {formatClock(startSec ?? 0)} → {formatClock(endSec ?? upload.duration)}
 				({formatClock((endSec ?? upload.duration) - (startSec ?? 0))})
 			</p>
 		{/if}
 		{#if !playerBroken}
 			<Button size="sm" variant="secondary" type="button" disabled={!rangeOk} onclick={playFragment}>
 				<PlayIcon />
-				Reproducir solo el fragmento
+				{t('Reproducir solo el fragmento')}
 			</Button>
 		{/if}
 		<Choice
 			name="kind"
-			label="Formato de salida"
+			label={t('Formato de salida')}
 			bind:value={kind}
 			options={[
-				{ value: 'copy', label: 'Mismo formato (sin perder calidad)' },
-				{ value: 'mp3', label: 'Audio MP3', disabled: !upload.hasAudio }
+				{ value: 'copy', label: t('Mismo formato (sin perder calidad)') },
+				{ value: 'mp3', label: t('Audio MP3'), disabled: !upload.hasAudio }
 			]}
 		/>
 		<Button
 			type="submit"
 			disabled={!ffmpeg || job?.status === 'running' || job?.status === 'queued' || startSec == null}
 		>
-			Recortar
+			{t('Recortar')}
 		</Button>
 	</form>
 {/if}
 
 {#if form && 'startError' in form && form.startError}
 	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No pude empezar</Alert.Title>
-		<Alert.Description>{form.startError}</Alert.Description>
+		<Alert.Title>{t('No pude empezar')}</Alert.Title>
+		<Alert.Description>{tm(form.startError)}</Alert.Description>
 	</Alert.Root>
 {/if}
 
 {#if job}
 	<div class="mt-8 max-w-3xl space-y-3">
 		<Gauge value={job.progress} />
-		<p class="text-muted-foreground font-mono text-sm">{job.message ?? job.status}</p>
+		<p class="text-muted-foreground font-mono text-sm">{tm(job.message ?? job.status)}</p>
 		{#if job.status === 'error'}
 			<Alert.Root variant="destructive">
-				<Alert.Title>Falló</Alert.Title>
-				<Alert.Description>{job.message}</Alert.Description>
+				<Alert.Title>{t('Falló')}</Alert.Title>
+				<Alert.Description>{job.message && tm(job.message)}</Alert.Description>
 			</Alert.Root>
 		{/if}
 		{#if done && jobId}

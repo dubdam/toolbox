@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import { t } from '$lib/i18n';
 	import { cn } from '$lib/utils.js';
 
 	type Option = { value: T; label: string; hint?: string; disabled?: boolean };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { onMount } from 'svelte';
 	import 'bytemd/dist/index.css';
 	import 'github-markdown-css/github-markdown-light.css';
@@ -6,7 +7,7 @@
 
 	let {
 		value = $bindable(''),
-		placeholder = 'Soltá un .md, Ctrl+V, o escribí acá'
+		placeholder = t('Soltá un .md, Ctrl+V, o escribí acá')
 	}: {
 		value: string;
 		placeholder?: string;

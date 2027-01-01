@@ -1,15 +1,22 @@
 import { fail } from '@sveltejs/kit';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { copyFile, rename, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { containedIn } from './safe-name';
 import { ensureStorage, STORAGE_ROOT } from './storage';
 
+// Only Windows has the native dialog; elsewhere the browser downloads the file like any other.
+// TOOLBOX_SAVE=browser forces that on Windows too.
+const NATIVE_DIALOG = process.platform === 'win32' && process.env.TOOLBOX_SAVE !== 'browser';
+
 const LAST_DIR_FILE = join(STORAGE_ROOT, 'last-save-dir.txt');
 
 // Only paths chosen in the dialog during this process can be revealed from the browser.
 const savedPaths = new Set<string>();
+
+const browserDownloads = new Map<string, { path: string; name: string }>();
 
 // Fixed script; every user-influenced value arrives through env vars, never spliced into code.
 const DIALOG_SCRIPT = `
@@ -88,7 +95,6 @@ function askSavePath(suggestedName: string): Promise<string | null> {
 }
 
 async function openDialog(suggestedName: string): Promise<string | null> {
-	if (process.platform !== 'win32') throw new SaveError('el diálogo de guardar es solo para Windows');
 	const ext = extname(suggestedName).slice(1).replace(/[^a-zA-Z0-9]/g, '');
 	const proc = Bun.spawn(
 		['powershell.exe', '-NoProfile', '-NonInteractive', '-STA', '-Command', DIALOG_SCRIPT],
@@ -154,6 +160,11 @@ export async function saveAs(src: string, opts: SaveOptions = {}): Promise<strin
 	return dest;
 }
 
+export function browserDownload(token: string): { path: string; name: string } | null {
+	const file = browserDownloads.get(token);
+	return file && existsSync(file.path) ? file : null;
+}
+
 export function wasSavedHere(path: string): boolean {
 	return savedPaths.has(resolve(path));
 }
@@ -163,6 +174,13 @@ export async function saveAction(
 	opts: SaveOptions & { onSaved?: (dest: string) => void } = {}
 ) {
 	if (!src) return fail(400, { saveError: 'no encuentro el archivo' });
+	if (!NATIVE_DIALOG) {
+		if (!existsSync(src)) return fail(400, { saveError: 'el archivo ya no está' });
+		const token = randomUUID();
+		const name = windowsSafeName(opts.suggestedName ?? basename(src));
+		browserDownloads.set(token, { path: resolve(src), name });
+		return { downloadUrl: `/saved/file/${token}` };
+	}
 	try {
 		const savedTo = await saveAs(src, opts);
 		if (savedTo) opts.onSaved?.(savedTo);

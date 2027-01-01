@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import { takeHandoff } from '$lib/handoff';
 	import { onMount } from 'svelte';
@@ -44,7 +45,7 @@
 <div class="grid gap-x-10 gap-y-6 md:grid-cols-2">
 	<div class="space-y-2">
 		<div class="flex h-8 items-center">
-			<Label for="dirty">Uno o más links, uno por línea</Label>
+			<Label for="dirty">{t('Uno o más links, uno por línea')}</Label>
 		</div>
 		<Textarea
 			id="dirty"
@@ -55,14 +56,14 @@
 	</div>
 	<div class="space-y-2">
 		<div class="flex h-8 items-center justify-between gap-2">
-			<Label for="clean">Limpio</Label>
+			<Label for="clean">{t('Limpio')}</Label>
 			<Button size="sm" variant="outline" disabled={!cleanBlock} onclick={copyClean}>
 				{#if copied}
 					<CheckIcon />
-					Copiado
+					{t('Copiado')}
 				{:else}
 					<CopyIcon />
-					Copiar
+					{t('Copiar')}
 				{/if}
 			</Button>
 		</div>
@@ -71,7 +72,7 @@
 			value={cleanBlock}
 			readonly
 			class="bg-background min-h-44 font-mono text-sm"
-			placeholder="Acá aparece el link sin rastreo, listo para copiar."
+			placeholder={t('Acá aparece el link sin rastreo, listo para copiar.')}
 		/>
 	</div>
 </div>
@@ -79,14 +80,16 @@
 {#if results.length}
 	<div class="mt-6 space-y-3">
 		{#if !anyChange && errors.length === 0}
-			<p class="text-muted-foreground text-sm">Ya estaba limpio: no tenía rastreo.</p>
+			<p class="text-muted-foreground text-sm">{t('Ya estaba limpio: no tenía rastreo.')}</p>
 		{/if}
 		{#if unwrapped}
-			<p class="text-sm">Se desarmó {unwrapped} redirector{unwrapped === 1 ? '' : 'es'} (Google/Facebook/etc.), sin pedir nada a la red.</p>
+			<p class="text-sm">{unwrapped === 1
+					? t('Se desarmó 1 redirector (Google/Facebook/etc.), sin pedir nada a la red.')
+					: t('Se desarmaron {n} redirectores (Google/Facebook/etc.), sin pedir nada a la red.', { n: unwrapped })}</p>
 		{/if}
 		{#if removed.length}
 			<div class="flex flex-wrap items-center gap-2">
-				<span class="text-ink-mute text-sm">Se sacó:</span>
+				<span class="text-ink-mute text-sm">{t('Se sacó:')}</span>
 				{#each removed as param, i (`${param.name}-${i}`)}
 					<Badge variant="outline" class="font-mono">{param.name}</Badge>
 				{/each}
@@ -94,7 +97,7 @@
 		{/if}
 		{#if errors.length}
 			<Alert.Root variant="destructive">
-				<Alert.Title>No pude leer {errors.length} línea{errors.length === 1 ? '' : 's'}</Alert.Title>
+				<Alert.Title>{errors.length === 1 ? t('No pude leer 1 línea') : t('No pude leer {n} líneas', { n: errors.length })}</Alert.Title>
 				<Alert.Description>
 					{errors.map((e) => e.input).join(' · ')}
 				</Alert.Description>
@@ -112,13 +115,13 @@
 							<Badge variant="outline">punycode {r.host.ascii}</Badge>
 						{/if}
 						{#if r.host.mixedScript}
-							<Badge variant="destructive">scripts mezclados</Badge>
+							<Badge variant="destructive">{t('scripts mezclados')}</Badge>
 						{/if}
 						{#if r.amp}
-							<Badge variant="secondary">AMP → canónico</Badge>
+							<Badge variant="secondary">{t('AMP → canónico')}</Badge>
 						{/if}
 						{#if r.mobile}
-							<Badge variant="secondary">móvil → canónico</Badge>
+							<Badge variant="secondary">{t('móvil → canónico')}</Badge>
 						{/if}
 					</div>
 					{#if r.params.length}
@@ -126,8 +129,8 @@
 							<table class="w-full text-left text-sm">
 								<thead>
 									<tr class="text-muted-foreground">
-										<th class="py-1 pr-3 font-medium">parámetro</th>
-										<th class="py-1 pr-3 font-medium">valor</th>
+										<th class="py-1 pr-3 font-medium">{t('parámetro')}</th>
+										<th class="py-1 pr-3 font-medium">{t('valor')}</th>
 										<th class="py-1 font-medium"></th>
 									</tr>
 								</thead>
@@ -143,7 +146,7 @@
 											<td class="py-1 pr-3 align-top break-all">{p.value}</td>
 											<td class="py-1 align-top">
 												{#if p.tracking}
-													<Badge variant="outline">rastreo</Badge>
+													<Badge variant="outline">{t('rastreo')}</Badge>
 												{/if}
 											</td>
 										</tr>

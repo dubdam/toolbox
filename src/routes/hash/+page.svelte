@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import Dropzone from '$lib/components/Dropzone.svelte';
 	import { putFiles, takeHandoff } from '$lib/handoff';
@@ -81,60 +82,60 @@
 		id="files"
 		name="files"
 		multiple
-		title="Soltá uno o más archivos"
-		hint="Dos archivos = comparar. No sale de la máquina."
+		title={t('Soltá uno o más archivos')}
+		hint={t('Dos archivos = comparar. No sale de la máquina.')}
 		bind:input={inputEl}
 		onfiles={(_, el) => el.form?.requestSubmit()}
 	/>
 	<div class="space-y-2">
-		<Label for="text">O pegá un texto</Label>
+		<Label for="text">{t('O pegá un texto')}</Label>
 		<Textarea
 			id="text"
 			name="text"
 			class="min-h-28 font-mono text-sm"
-			placeholder="Se calcula sobre el texto tal cual lo pegás (UTF-8)"
+			placeholder={t('Se calcula sobre el texto tal cual lo pegás (UTF-8)')}
 			bind:value={text}
 		/>
 		<p class="text-muted-foreground text-xs">
-			Cuentan los saltos de línea y los espacios. Si lo dejás vacío no se calcula nada.
+			{t('Cuentan los saltos de línea y los espacios. Si lo dejás vacío no se calcula nada.')}
 		</p>
 	</div>
 	<div class="space-y-2">
-		<Label for="expected">Hash publicado (opcional)</Label>
+		<Label for="expected">{t('Hash publicado (opcional)')}</Label>
 		<Input
 			id="expected"
 			name="expected"
 			class="font-mono"
-			placeholder="sha256:… o el hex suelto"
+			placeholder={t('sha256:… o el hex suelto')}
 			bind:value={expected}
 		/>
 		<p class="text-muted-foreground text-xs">
-			Si lo llenás, soltá el archivo y se verifica. Acepta sha256sum, SHA256 (file) =, o hex.
+			{t('Si lo llenás, soltá el archivo y se verifica. Acepta sha256sum, SHA256 (file) =, o hex.')}
 		</p>
 	</div>
-	<Button type="submit" disabled={pending}>Calcular hash</Button>
+	<Button type="submit" disabled={pending}>{t('Calcular hash')}</Button>
 	{#if pending}
-		<p class="text-muted-foreground text-sm">Calculando…</p>
+		<p class="text-muted-foreground text-sm">{t('Calculando…')}</p>
 	{/if}
 </form>
 
 {#if form && 'message' in form && form.message}
 	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No pude</Alert.Title>
-		<Alert.Description>{form.message}</Alert.Description>
+		<Alert.Title>{t('No pude')}</Alert.Title>
+		<Alert.Description>{tm(form.message)}</Alert.Description>
 	</Alert.Root>
 {/if}
 
 {#if sameContent}
 	<Alert.Root class="mt-6">
-		<Alert.Title>Mismo contenido</Alert.Title>
-		<Alert.Description>Los {results!.length} tienen el mismo SHA-256.</Alert.Description>
+		<Alert.Title>{t('Mismo contenido')}</Alert.Title>
+		<Alert.Description>{t('Los {n} tienen el mismo SHA-256.', { n: results!.length })}</Alert.Description>
 	</Alert.Root>
 {/if}
 {#if different}
 	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No coinciden</Alert.Title>
-		<Alert.Description>Hay al menos un SHA-256 distinto.</Alert.Description>
+		<Alert.Title>{t('No coinciden')}</Alert.Title>
+		<Alert.Description>{t('Hay al menos un SHA-256 distinto.')}</Alert.Description>
 	</Alert.Root>
 {/if}
 
@@ -143,7 +144,7 @@
 		{#each results as item (item.name + item.sha256)}
 			<Card.Root>
 				<Card.Header>
-					<Card.Title class="font-mono text-base">{item.name}</Card.Title>
+					<Card.Title class="font-mono text-base">{item.kind === 'text' ? t('texto') : item.name}</Card.Title>
 					<Card.Description>
 						{formatBytes(item.bytes)}{item.kind === 'text' ? ' · UTF-8' : ''}
 					</Card.Description>
@@ -151,9 +152,9 @@
 				<Card.Content class="space-y-3">
 					{#if item.match}
 						{#if item.match.ok}
-							<Badge variant="secondary">coincide ({item.match.algo})</Badge>
+							<Badge variant="secondary">{t('coincide ({algo})', { algo: item.match.algo ?? '' })}</Badge>
 						{:else}
-							<Badge variant="destructive">no coincide con el hash publicado</Badge>
+							<Badge variant="destructive">{t('no coincide con el hash publicado')}</Badge>
 						{/if}
 					{/if}
 					{#each HASH_ALGOS as algo (algo)}
@@ -163,7 +164,7 @@
 							<Button
 								size="sm"
 								variant="ghost"
-								aria-label="Copiar {labels[algo]}"
+								aria-label={t('Copiar {what}', { what: labels[algo] })}
 								onclick={() => copy(item[algo], `${item.name}-${algo}`)}
 							>
 								{#if copied === `${item.name}-${algo}`}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import Choice from '$lib/components/Choice.svelte';
 	import Dropzone from '$lib/components/Dropzone.svelte';
@@ -177,11 +178,11 @@
 <div class="mb-6">
 	<Choice
 		name="tab"
-		label="Crear o leer"
+		label={t('Crear o leer')}
 		bind:value={tab}
 		options={[
-			{ value: 'create', label: 'Crear' },
-			{ value: 'read', label: 'Leer' }
+			{ value: 'create', label: t('Crear') },
+			{ value: 'read', label: t('Leer') }
 		]}
 	/>
 </div>
@@ -190,9 +191,9 @@
 	<div class="mb-4">
 		<Choice
 			name="kind"
-			label="Tipo de QR"
+			label={t('Tipo de QR')}
 			bind:value={kind}
-			options={QR_KINDS.map((id) => ({ value: id, label: QR_KIND_LABELS[id] }))}
+			options={QR_KINDS.map((id) => ({ value: id, label: tm(QR_KIND_LABELS[id]) }))}
 		/>
 	</div>
 
@@ -200,7 +201,7 @@
 		<div class="space-y-4">
 			{#if kind === 'text'}
 				<div class="space-y-2">
-					<Label for="qr-text">Texto</Label>
+					<Label for="qr-text">{t('Texto')}</Label>
 					<Textarea id="qr-text" rows={6} class="font-mono text-sm" bind:value={text} />
 				</div>
 			{:else if kind === 'url'}
@@ -214,50 +215,50 @@
 					<Input id="ssid" bind:value={wifi.ssid} />
 				</div>
 				<div class="space-y-2">
-					<Label>Autenticación</Label>
+					<Label>{t('Autenticación')}</Label>
 					<div class="flex flex-wrap gap-3 text-sm">
 						{#each ['WPA', 'WEP', 'nopass'] as auth (auth)}
 							<label class="flex items-center gap-2">
 								<input type="radio" bind:group={wifi.auth} value={auth} />
-								{auth === 'nopass' ? 'Abierta' : auth}
+								{auth === 'nopass' ? t('Abierta') : auth}
 							</label>
 						{/each}
 					</div>
 				</div>
 				{#if wifi.auth !== 'nopass'}
 					<div class="space-y-2">
-						<Label for="wifi-pass">Contraseña</Label>
+						<Label for="wifi-pass">{t('Contraseña')}</Label>
 						<Input id="wifi-pass" type="password" bind:value={wifi.password} />
 					</div>
 				{/if}
 				<label class="flex items-center gap-2 text-sm">
 					<input type="checkbox" bind:checked={wifi.hidden} />
-					Red oculta
+					{t('Red oculta')}
 				</label>
 			{:else if kind === 'bitcoin'}
 				<div class="space-y-2">
-					<Label for="btc-addr">Dirección</Label>
+					<Label for="btc-addr">{t('Dirección')}</Label>
 					<Input id="btc-addr" class="font-mono" bind:value={bitcoin.address} placeholder="bc1…" />
 				</div>
 				<div class="space-y-2">
-					<Label for="btc-amount">Monto (opcional, BTC)</Label>
+					<Label for="btc-amount">{t('Monto (opcional, BTC)')}</Label>
 					<Input id="btc-amount" class="font-mono" bind:value={bitcoin.amount} placeholder="0.01" />
 				</div>
 				<div class="space-y-2">
-					<Label for="btc-label">Label (opcional)</Label>
+					<Label for="btc-label">{t('Label (opcional)')}</Label>
 					<Input id="btc-label" bind:value={bitcoin.label} />
 				</div>
 				<div class="space-y-2">
-					<Label for="btc-msg">Mensaje (opcional)</Label>
+					<Label for="btc-msg">{t('Mensaje (opcional)')}</Label>
 					<Input id="btc-msg" bind:value={bitcoin.message} />
 				</div>
 			{:else if kind === 'vcard'}
 				<div class="space-y-2">
-					<Label for="v-fn">Nombre</Label>
+					<Label for="v-fn">{t('Nombre')}</Label>
 					<Input id="v-fn" bind:value={vcard.fn} />
 				</div>
 				<div class="space-y-2">
-					<Label for="v-tel">Teléfono</Label>
+					<Label for="v-tel">{t('Teléfono')}</Label>
 					<Input id="v-tel" bind:value={vcard.tel} />
 				</div>
 				<div class="space-y-2">
@@ -269,85 +270,85 @@
 					<Input id="v-url" bind:value={vcard.url} />
 				</div>
 				<div class="space-y-2">
-					<Label for="v-org">Organización</Label>
+					<Label for="v-org">{t('Organización')}</Label>
 					<Input id="v-org" bind:value={vcard.org} />
 				</div>
 			{:else if kind === 'email'}
 				<div class="space-y-2">
-					<Label for="em-to">Para</Label>
-					<Input id="em-to" type="email" bind:value={email.to} placeholder="nombre@dominio.com" />
+					<Label for="em-to">{t('Para')}</Label>
+					<Input id="em-to" type="email" bind:value={email.to} placeholder={t('nombre@dominio.com')} />
 				</div>
 				<div class="space-y-2">
-					<Label for="em-subj">Asunto (opcional)</Label>
+					<Label for="em-subj">{t('Asunto (opcional)')}</Label>
 					<Input id="em-subj" bind:value={email.subject} />
 				</div>
 				<div class="space-y-2">
-					<Label for="em-body">Cuerpo (opcional)</Label>
+					<Label for="em-body">{t('Cuerpo (opcional)')}</Label>
 					<Textarea id="em-body" rows={4} bind:value={email.body} />
 				</div>
 			{:else if kind === 'phone'}
 				<div class="space-y-2">
-					<Label for="tel">Número</Label>
+					<Label for="tel">{t('Número')}</Label>
 					<Input id="tel" bind:value={phone} placeholder="+54 9 11 …" />
 				</div>
 			{:else if kind === 'sms'}
 				<div class="space-y-2">
-					<Label for="sms-n">Número</Label>
+					<Label for="sms-n">{t('Número')}</Label>
 					<Input id="sms-n" bind:value={sms.number} placeholder="+54 9 11 …" />
 				</div>
 				<div class="space-y-2">
-					<Label for="sms-b">Mensaje (opcional)</Label>
+					<Label for="sms-b">{t('Mensaje (opcional)')}</Label>
 					<Textarea id="sms-b" rows={3} bind:value={sms.body} />
 				</div>
 			{:else if kind === 'whatsapp'}
 				<div class="space-y-2">
-					<Label for="wa-n">Número con código de país</Label>
+					<Label for="wa-n">{t('Número con código de país')}</Label>
 					<Input id="wa-n" bind:value={whatsapp.number} placeholder="54911…" />
 				</div>
 				<div class="space-y-2">
-					<Label for="wa-t">Mensaje (opcional)</Label>
+					<Label for="wa-t">{t('Mensaje (opcional)')}</Label>
 					<Textarea id="wa-t" rows={3} bind:value={whatsapp.text} />
 				</div>
 			{:else if kind === 'geo'}
 				<div class="grid grid-cols-2 gap-3">
 					<div class="space-y-2">
-						<Label for="geo-lat">Latitud</Label>
+						<Label for="geo-lat">{t('Latitud')}</Label>
 						<Input id="geo-lat" class="font-mono" bind:value={geo.lat} placeholder="-34.60" />
 					</div>
 					<div class="space-y-2">
-						<Label for="geo-lng">Longitud</Label>
+						<Label for="geo-lng">{t('Longitud')}</Label>
 						<Input id="geo-lng" class="font-mono" bind:value={geo.lng} placeholder="-58.38" />
 					</div>
 				</div>
 				<div class="space-y-2">
-					<Label for="geo-q">O un lugar (si no hay coords)</Label>
+					<Label for="geo-q">{t('O un lugar (si no hay coords)')}</Label>
 					<Input id="geo-q" bind:value={geo.query} placeholder="Plaza de Mayo, CABA" />
 				</div>
 			{:else if kind === 'event'}
 				<div class="space-y-2">
-					<Label for="ev-title">Título</Label>
+					<Label for="ev-title">{t('Título')}</Label>
 					<Input id="ev-title" bind:value={event.title} />
 				</div>
 				<div class="space-y-2">
-					<Label for="ev-start">Inicio</Label>
+					<Label for="ev-start">{t('Inicio')}</Label>
 					<Input id="ev-start" type="datetime-local" bind:value={event.start} />
 				</div>
 				<div class="space-y-2">
-					<Label for="ev-end">Fin (opcional)</Label>
+					<Label for="ev-end">{t('Fin (opcional)')}</Label>
 					<Input id="ev-end" type="datetime-local" bind:value={event.end} />
 				</div>
 				<div class="space-y-2">
-					<Label for="ev-loc">Lugar (opcional)</Label>
+					<Label for="ev-loc">{t('Lugar (opcional)')}</Label>
 					<Input id="ev-loc" bind:value={event.location} />
 				</div>
 				<div class="space-y-2">
-					<Label for="ev-det">Detalle (opcional)</Label>
+					<Label for="ev-det">{t('Detalle (opcional)')}</Label>
 					<Textarea id="ev-det" rows={3} bind:value={event.details} />
 				</div>
 			{:else if kind === 'lightning'}
 				<div class="space-y-2">
-					<Label for="ln">Invoice o LNURL</Label>
-					<Textarea id="ln" rows={4} class="font-mono text-sm" bind:value={lightning} placeholder="lnbc1… o lnurl1…" />
+					<Label for="ln">{t('Invoice o LNURL')}</Label>
+					<Textarea id="ln" rows={4} class="font-mono text-sm" bind:value={lightning} placeholder={t('lnbc1… o lnurl1…')} />
 				</div>
 			{:else if kind === 'nostr'}
 				<div class="space-y-2">
@@ -357,15 +358,15 @@
 			{/if}
 
 			<div class="space-y-2">
-				<p class="text-sm font-medium">Qué tan resistente</p>
+				<p class="text-sm font-medium">{t('Qué tan resistente')}</p>
 				<Choice
 					name="ecc"
-					label="Qué tan resistente"
+					label={t('Qué tan resistente')}
 					bind:value={ecc}
-					options={QR_ECC.map((level) => ({ value: level.id, label: `${level.id} · ${level.name}` }))}
+					options={QR_ECC.map((level) => ({ value: level.id, label: `${level.id} · ${tm(level.name)}` }))}
 				/>
 				<p class="text-muted-foreground text-xs">
-					Aguanta {eccInfo.recovery} del código tapado o roto; {eccInfo.when}
+					{t('Aguanta {pct} del código tapado o roto;', { pct: eccInfo.recovery })} {tm(eccInfo.when)}
 				</p>
 			</div>
 		</div>
@@ -375,14 +376,14 @@
 				<!-- Fondo blanco fijo en los dos temas: un QR invertido no lo leen todos los lectores. -->
 				<img
 					src={svgUrl}
-					alt="Código QR generado"
+					alt={t('Código QR generado')}
 					class="w-80 rounded-sm border bg-white p-3"
 					width="320"
 					height="320"
 				/>
 				{#if encoded}
 					<p class="text-muted-foreground text-xs">
-						{encoded.size}×{encoded.size} módulos · {eccInfo.id} aguanta {eccInfo.recovery} tapado
+						{encoded.size}×{encoded.size} {t('módulos · {id} aguanta {pct} tapado', { id: eccInfo.id, pct: eccInfo.recovery })}
 					</p>
 				{/if}
 				<div class="flex flex-wrap gap-2">
@@ -391,10 +392,10 @@
 					<Button size="sm" variant="outline" type="button" onclick={copyPayload}>
 						{#if copied}
 							<CheckIcon />
-							Copiado
+							{t('Copiado')}
 						{:else}
 							<CopyIcon />
-							Copiar contenido
+							{t('Copiar contenido')}
 						{/if}
 					</Button>
 				</div>
@@ -403,7 +404,7 @@
 				<div
 					class="border-input text-ink-mute flex size-80 max-w-full items-center justify-center rounded-sm border border-dashed p-6 text-center text-sm"
 				>
-					Completá el campo y el QR aparece acá.
+					{t('Completá el campo y el QR aparece acá.')}
 				</div>
 			{/if}
 		</div>
@@ -412,38 +413,38 @@
 	<Dropzone
 		id="qrfile"
 		accept="image/*"
-		title="Soltá una foto del QR"
-		hint="PNG, JPG, WebP. Se lee acá, no sale."
+		title={t('Soltá una foto del QR')}
+		hint={t('PNG, JPG, WebP. Se lee acá, no sale.')}
 		bind:input={inputEl}
 		onfiles={(files) => void readFile(files[0]!)}
 	/>
 	{#if reading}
-		<p class="text-muted-foreground mt-4 text-sm">Leyendo…</p>
+		<p class="text-muted-foreground mt-4 text-sm">{t('Leyendo…')}</p>
 	{/if}
 	{#if decodeError}
 		<Alert.Root variant="destructive" class="mt-4">
-			<Alert.Title>No pude leerlo</Alert.Title>
-			<Alert.Description>{decodeError}</Alert.Description>
+			<Alert.Title>{t('No pude leerlo')}</Alert.Title>
+			<Alert.Description>{tm(decodeError)}</Alert.Description>
 		</Alert.Root>
 	{/if}
 	{#if decoded}
 		<div class="mt-4 space-y-2">
 			<div class="flex items-center justify-between gap-2">
-				<Label for="decoded">Contenido</Label>
+				<Label for="decoded">{t('Contenido')}</Label>
 				<Button size="sm" variant="outline" onclick={copyDecoded}>
 					{#if copied}
 						<CheckIcon />
-						Copiado
+						{t('Copiado')}
 					{:else}
 						<CopyIcon />
-						Copiar
+						{t('Copiar')}
 					{/if}
 				</Button>
 			</div>
 			<Textarea id="decoded" value={decoded} rows={6} readonly class="font-mono text-sm" />
 			{#if decodedClean && !decodedClean.error && decodedClean.changed}
 				<p class="text-muted-foreground text-sm">
-					URL limpia: <span class="font-mono break-all">{decodedClean.output}</span>
+					{t('URL limpia:')} <span class="font-mono break-all">{decodedClean.output}</span>
 				</p>
 			{/if}
 		</div>

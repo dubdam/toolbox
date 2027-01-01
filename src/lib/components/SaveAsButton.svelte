@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import { enhance } from '$app/forms';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import FolderIcon from '@lucide/svelte/icons/folder';
@@ -8,7 +9,7 @@
 		fields,
 		action = '?/save',
 		auto = false,
-		label = 'Guardar como…',
+		label,
 		variant = 'default',
 		onsaved
 	}: {
@@ -54,7 +55,14 @@
 		return async ({ result }) => {
 			pending = false;
 			if (result.type === 'success') {
-				const to = (result.data as { savedTo?: string | null } | undefined)?.savedTo;
+				const saved = result.data as { savedTo?: string | null; downloadUrl?: string } | undefined;
+				if (saved?.downloadUrl) {
+					const a = document.createElement('a');
+					a.href = saved.downloadUrl;
+					a.download = '';
+					a.click();
+				}
+				const to = saved?.savedTo;
 				if (to) {
 					savedTo = to;
 					onsaved?.(to);
@@ -72,16 +80,16 @@
 	{/each}
 	<Button size="sm" {variant} type="submit" disabled={pending}>
 		<SaveIcon />
-		{pending ? 'Elegí dónde guardar…' : label}
+		{pending ? t('Elegí dónde guardar…') : (label ?? t('Guardar como…'))}
 	</Button>
 </form>
 {#if savedTo}
 	<Button size="sm" variant="outline" type="button" onclick={() => reveal(savedTo!)}>
 		<FolderIcon />
-		Mostrar en el explorador
+		{t('Mostrar en el explorador')}
 	</Button>
-	<p class="text-muted-foreground basis-full font-mono text-xs break-all">guardado en {savedTo}</p>
+	<p class="text-muted-foreground basis-full font-mono text-xs break-all">{t('guardado en {path}', { path: savedTo })}</p>
 {/if}
 {#if saveError}
-	<p class="text-destructive basis-full text-sm" role="alert">{saveError}</p>
+	<p class="text-destructive basis-full text-sm" role="alert">{tm(saveError)}</p>
 {/if}

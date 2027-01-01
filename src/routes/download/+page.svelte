@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import { enhance } from '$app/forms';
 	import { onMount, tick } from 'svelte';
@@ -44,7 +45,7 @@
 	const done = $derived(job?.status === 'done' && Boolean(job.output_path));
 	const busy = $derived(job?.status === 'running' || job?.status === 'queued');
 	const submitLabel = $derived(
-		kind === 'none' ? 'Transcribir' : alsoTranscript ? 'Bajar y transcribir' : 'Bajar'
+		kind === 'none' ? t('Transcribir') : alsoTranscript ? t('Bajar y transcribir') : t('Bajar')
 	);
 
 	$effect(() => {
@@ -89,9 +90,9 @@
 	<label class="flex items-start gap-2 text-sm">
 		<input type="checkbox" name="times" bind:checked={withTimes} class="mt-1" />
 		<span>
-			Incluir marcas de tiempo
+			{t('Incluir marcas de tiempo')}
 			<span class="text-muted-foreground block text-xs">
-				Cada párrafo empieza con el minuto, por ejemplo [12:34]. Sirve para pegarlo en Recortar.
+				{t('Cada párrafo empieza con el minuto, por ejemplo [12:34]. Sirve para pegarlo en Recortar.')}
 			</span>
 		</span>
 	</label>
@@ -100,17 +101,17 @@
 {#snippet modelPicker()}
 	{#if withTimes}
 		<p class="text-muted-foreground text-xs">
-			Con marcas de tiempo, OpenAI transcribe con Whisper: gpt-transcribe no da los tiempos.
+			{t('Con marcas de tiempo, OpenAI transcribe con Whisper: gpt-transcribe no da los tiempos.')}
 		</p>
 		<input type="hidden" name="model" value="whisper-1" />
 	{:else}
 		<div class="space-y-2">
-			<p class="text-sm font-medium">Modelo de OpenAI</p>
+			<p class="text-sm font-medium">{t('Modelo de OpenAI')}</p>
 			<Choice
 				name="model"
-				label="Modelo de OpenAI"
+				label={t('Modelo de OpenAI')}
 				bind:value={model}
-				options={TRANSCRIBE_MODELS.map((m) => ({ value: m, label: TRANSCRIBE_MODEL_LABELS[m] }))}
+				options={TRANSCRIBE_MODELS.map((m) => ({ value: m, label: tm(TRANSCRIBE_MODEL_LABELS[m]) }))}
 			/>
 		</div>
 	{/if}
@@ -118,18 +119,18 @@
 
 <ToolHeader {tool}>
 	{#if !data.hasOpenAI}
-		<span>Falta la clave de OpenAI: solo se pueden usar los subtítulos del video.</span>
+		<span>{t('Falta la clave de OpenAI: solo se pueden usar los subtítulos del video.')}</span>
 	{/if}
 </ToolHeader>
 
 <div class="mb-8">
 	<Choice
 		name="mode"
-		label="Desde dónde"
+		label={t('Desde dónde')}
 		bind:value={mode}
 		options={[
-			{ value: 'link', label: 'Desde un link' },
-			{ value: 'file', label: 'Desde un archivo' }
+			{ value: 'link', label: t('Desde un link') },
+			{ value: 'file', label: t('Desde un archivo') }
 		]}
 	/>
 </div>
@@ -137,79 +138,79 @@
 {#if mode === 'link'}
 	{#if !ytdlp}
 		<Alert.Root variant="destructive" class="mb-6">
-			<Alert.Title>Falta yt-dlp</Alert.Title>
-			<Alert.Description>Instalalo y recargá. ffmpeg: {ffmpeg ? 'ok' : 'también falta'}.</Alert.Description>
+			<Alert.Title>{t('Falta {names}', { names: 'yt-dlp' })}</Alert.Title>
+			<Alert.Description>{t('Instalalo y recargá.')} ffmpeg: {ffmpeg ? 'ok' : t('también falta')}.</Alert.Description>
 		</Alert.Root>
 	{/if}
 
 	<form method="POST" action="?/start" class="max-w-3xl space-y-5" use:enhance={onStarted}>
 		<div class="space-y-2">
-			<Label for="url" class="text-base">Link de YouTube o X</Label>
+			<Label for="url" class="text-base">{t('Link de YouTube o X')}</Label>
 			<Input
 				id="url"
 				name="url"
 				type="url"
 				required
 				bind:value={url}
-				placeholder="https://x.com/…/status/… o https://youtube.com/watch?v=…"
+				placeholder={t('https://x.com/…/status/… o https://youtube.com/watch?v=…')}
 				class="h-12 font-mono text-base"
 			/>
 		</div>
 
 		<div class="space-y-2">
-			<p class="text-sm font-medium">Qué querés</p>
+			<p class="text-sm font-medium">{t('Qué querés')}</p>
 			<Choice
 				name="kind"
-				label="Qué querés"
+				label={t('Qué querés')}
 				bind:value={kind}
 				options={[
-					{ value: 'video', label: 'Video' },
-					{ value: 'audio', label: 'Audio (mp3)', disabled: !ffmpeg },
-					{ value: 'none', label: 'Solo la transcripción' }
+					{ value: 'video', label: t('Video') },
+					{ value: 'audio', label: t('Audio (mp3)'), disabled: !ffmpeg },
+					{ value: 'none', label: t('Solo la transcripción') }
 				]}
 			/>
 		</div>
 
 		{#if kind === 'video'}
 			<div class="space-y-2">
-				<p class="text-sm font-medium">Resolución máxima</p>
+				<p class="text-sm font-medium">{t('Resolución máxima')}</p>
 				<Choice
 					name="quality"
-					label="Resolución máxima"
+					label={t('Resolución máxima')}
 					bind:value={quality}
 					options={[
-						{ value: 'best', label: 'La mejor' },
+						{ value: 'best', label: t('La mejor') },
 						{ value: '1080', label: '1080p' },
 						{ value: '720', label: '720p' },
 						{ value: '480', label: '480p' },
 						{ value: '360', label: '360p' }
 					]}
 				/>
-				<p class="text-ink-mute text-sm">Si no hay esa altura, baja la más cercana por debajo.</p>
+				<p class="text-ink-mute text-sm">{t('Si no hay esa altura, baja la más cercana por debajo.')}</p>
 			</div>
 		{/if}
 
 		{#if kind !== 'none'}
 			<label class="flex items-center gap-2 text-sm">
 				<input type="checkbox" name="transcript" bind:checked={alsoTranscript} />
-				Transcribir también
+				{t('Transcribir también')}
 			</label>
 		{/if}
 
 		{#if wantsTranscript}
 			<fieldset class="border-rule bg-card space-y-4 rounded-lg border p-5">
-				<legend class="px-1 text-sm font-semibold">Transcripción</legend>
+				<legend class="px-1 text-sm font-semibold">{t('Transcripción')}</legend>
 				<Choice
 					name="source"
-					label="De dónde sale el texto"
+					label={t('De dónde sale el texto')}
 					stacked
 					bind:value={source}
 					options={[
-						{ value: 'subs', label: 'Subtítulos del video, si tiene', hint: 'Gratis y al instante. Si no hay, usa OpenAI.' },
+						{ value: 'subs', label: t('Subtítulos del video, si tiene'), hint: t('Gratis y al instante. Si no hay, usa OpenAI.') },
 						{
 							value: 'openai',
-							label: 'Siempre con OpenAI',
-							hint: 'Mejor puntuación y nombres propios. Tiene costo y el audio sale a OpenAI.',
+							label: t('Siempre con OpenAI'),
+							hint: t('Mejor puntuación y nombres propios. Tiene costo y el audio sale a OpenAI.'),
 							disabled: !data.hasOpenAI
 						}
 					]}
@@ -226,8 +227,8 @@
 
 	{#if form && 'startError' in form && form.startError}
 		<Alert.Root variant="destructive" class="mt-6">
-			<Alert.Title>No pude empezar</Alert.Title>
-			<Alert.Description>{form.startError}</Alert.Description>
+			<Alert.Title>{t('No pude empezar')}</Alert.Title>
+			<Alert.Description>{tm(form.startError)}</Alert.Description>
 		</Alert.Root>
 	{/if}
 {:else}
@@ -243,8 +244,8 @@
 			name="file"
 			required
 			accept="audio/*,video/mp4,video/webm,video/quicktime"
-			title={fileName || 'Soltá un audio o video'}
-			hint="mp3, m4a, wav, mp4… Se transcribe con OpenAI (hasta unos 50 minutos de audio)."
+			title={fileName || t('Soltá un audio o video')}
+			hint={t('mp3, m4a, wav, mp4… Se transcribe con OpenAI (hasta unos 50 minutos de audio).')}
 			bind:input={inputEl}
 			onfiles={(files) => (fileName = files[0]?.name ?? '')}
 		/>
@@ -252,29 +253,29 @@
 		{@render timesToggle()}
 		{@render modelPicker()}
 
-		<Button type="submit" size="lg" disabled={!data.hasOpenAI}>Transcribir</Button>
+		<Button type="submit" size="lg" disabled={!data.hasOpenAI}>{t('Transcribir')}</Button>
 		{#if !data.hasOpenAI}
-			<p class="text-muted-foreground text-sm">Falta la clave de OpenAI (OPENAI_API_KEY en .env).</p>
+			<p class="text-muted-foreground text-sm">{t('Falta la clave de OpenAI (OPENAI_API_KEY en .env).')}</p>
 		{/if}
 	</form>
 
 	{#if form && 'fileError' in form && form.fileError}
 		<Alert.Root variant="destructive" class="mt-6">
-			<Alert.Title>No pude empezar</Alert.Title>
-			<Alert.Description>{form.fileError}</Alert.Description>
+			<Alert.Title>{t('No pude empezar')}</Alert.Title>
+			<Alert.Description>{tm(form.fileError)}</Alert.Description>
 		</Alert.Root>
 	{/if}
 {/if}
 
 {#if jobId}
 	<section class="mt-8 max-w-3xl space-y-3">
-		<h2 class="text-sm font-medium">Descarga</h2>
-		<Gauge value={job?.progress ?? 0} label="Progreso de la descarga" />
-		<p class="text-muted-foreground font-mono text-sm">{job?.message ?? job?.status ?? 'en cola'}</p>
+		<h2 class="text-sm font-medium">{t('Descarga')}</h2>
+		<Gauge value={job?.progress ?? 0} label={t('Progreso de la descarga')} />
+		<p class="text-muted-foreground font-mono text-sm">{job ? tm(job.message ?? job.status) : t('en cola')}</p>
 		{#if job?.status === 'error'}
 			<Alert.Root variant="destructive">
-				<Alert.Title>Falló la descarga</Alert.Title>
-				<Alert.Description>{job.message}</Alert.Description>
+				<Alert.Title>{t('Falló la descarga')}</Alert.Title>
+				<Alert.Description>{job.message && tm(job.message)}</Alert.Description>
 			</Alert.Root>
 		{/if}
 		{#if done}

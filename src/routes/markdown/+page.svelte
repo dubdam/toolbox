@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import Dropzone from '$lib/components/Dropzone.svelte';
 	import { takeHandoff } from '$lib/handoff';
@@ -15,7 +16,7 @@
 	const tool = toolBySlug('markdown')!;
 
 	let value = $state('');
-	let filename = $state('nota.md');
+	let filename = $state(t('nota.md'));
 	let inputEl = $state<HTMLInputElement | null>(null);
 	let editorKey = $state(0);
 	const escaped = $derived(looksEscaped(value));
@@ -31,14 +32,14 @@
 		editorKey += 1;
 	}
 
-	function loadText(content: string, name = 'nota.md') {
+	function loadText(content: string, name = t('nota.md')) {
 		filename = name;
 		value = fixFlankingEmphasis(content);
 		editorKey += 1;
 	}
 
 	async function loadFile(file: File) {
-		loadText(await file.text(), file.name || 'nota.md');
+		loadText(await file.text(), file.name || t('nota.md'));
 	}
 
 	function isTypingTarget(el: EventTarget | null): boolean {
@@ -94,8 +95,8 @@
 	<Dropzone
 		id="mdfile"
 		accept=".md,.markdown,.txt,text/markdown,text/plain"
-		title="Soltá un .md o Ctrl+V"
-		hint="archivo, markdown o HTML. Después se ve y se edita abajo."
+		title={t('Soltá un .md o Ctrl+V')}
+		hint={t('archivo, markdown o HTML. Después se ve y se edita abajo.')}
 		compact
 		bind:input={inputEl}
 		onfiles={(files) => void loadFile(files[0]!)}
@@ -105,23 +106,21 @@
 
 {#if escaped}
 	<Alert.Root class="mb-4">
-		<Alert.Title>Parece markdown escapado</Alert.Title>
+		<Alert.Title>{t('Parece markdown escapado')}</Alert.Title>
 		<Alert.Description>
-			El archivo tiene <code>\##</code>, <code>\-</code> o viñetas <code>•</code>. Por eso la vista previa no
-			formatea. Desescapá y se convierten en títulos y listas de verdad.
+			{t('El archivo tiene')} <code>\##</code>, <code>\-</code> {t('o viñetas')} <code>•</code>{t('. Por eso la vista previa no formatea. Desescapá y se convierten en títulos y listas de verdad.')}
 		</Alert.Description>
-		<Button size="sm" class="mt-3" type="button" onclick={unescape}>Desescapar</Button>
+		<Button size="sm" class="mt-3" type="button" onclick={unescape}>{t('Desescapar')}</Button>
 	</Alert.Root>
 {/if}
 
 {#if brokenEmphasis}
 	<Alert.Root class="mb-4">
-		<Alert.Title>La negrita no toma</Alert.Title>
+		<Alert.Title>{t('La negrita no toma')}</Alert.Title>
 		<Alert.Description>
-			CommonMark no cierra <code>**13.**Precio</code> (el <code>**</code> queda entre un punto y una letra).
-			Con un espacio (<code>**13.** Precio</code>) sí se ve en negrita.
+			{t('CommonMark no cierra')} <code>**13.**Precio</code> {t('(el')} <code>**</code> {t('queda entre un punto y una letra). Con un espacio (')}<code>**13.** Precio</code>{t(') sí se ve en negrita.')}
 		</Alert.Description>
-		<Button size="sm" class="mt-3" type="button" onclick={fixEmphasis}>Corregir negritas</Button>
+		<Button size="sm" class="mt-3" type="button" onclick={fixEmphasis}>{t('Corregir negritas')}</Button>
 	</Alert.Root>
 {/if}
 
@@ -131,7 +130,7 @@
 
 <div class="mt-4 flex flex-wrap items-end gap-2">
 	<div class="w-48">
-		<Input bind:value={filename} aria-label="nombre de archivo" />
+		<Input bind:value={filename} aria-label={t('nombre de archivo')} />
 	</div>
 	<SaveAsButton fields={{ name: filename, content: value }} />
 </div>

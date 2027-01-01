@@ -1,4 +1,5 @@
 import { countText, formatCount, formatReading } from './count';
+import type { Lang } from './i18n/translate';
 import { cleanUrl } from './urls';
 
 export interface Fact {
@@ -29,12 +30,12 @@ function clock(seconds: number): string {
 	return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
 }
 
-export function textFacts(text: string): Fact[] {
+export function textFacts(text: string, lang: Lang): Fact[] {
 	const stats = countText(text);
 	return [
-		{ label: 'palabras', value: formatCount(stats.words) },
-		{ label: 'caracteres', value: formatCount(stats.chars) },
-		{ label: 'lectura', value: formatReading(stats.readingMinutes) }
+		{ label: 'palabras', value: formatCount(stats.words, lang) },
+		{ label: 'caracteres', value: formatCount(stats.chars, lang) },
+		{ label: 'lectura', value: formatReading(stats.readingMinutes, lang) }
 	];
 }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { currentLang, t, tm } from '$lib/i18n';
 	import { goto } from '$app/navigation';
 	import { readCounter, type Offer } from '$lib/detect';
 	import { handOff } from '$lib/handoff';
@@ -34,7 +35,7 @@
 	const allLinks = $derived(lines.length > 0 && lines.every((l) => /^https?:\/\//i.test(l) && URL.canParse(l)));
 	let measured = $state<Fact[]>([]);
 	const facts = $derived(
-		files.length ? measured : !text.trim() ? [] : allLinks ? linkFacts(lines) : textFacts(text)
+		files.length ? measured : !text.trim() ? [] : allLinks ? linkFacts(lines) : textFacts(text, currentLang())
 	);
 	const preview = $derived(
 		files.length === 1 && files[0]!.type.startsWith('image/') ? URL.createObjectURL(files[0]!) : null
@@ -167,7 +168,7 @@
 />
 
 <section aria-labelledby="counter-title">
-	<h1 id="counter-title" class="mb-5 text-4xl">¿Qué traés?</h1>
+	<h1 id="counter-title" class="mb-5 text-4xl">{t('¿Qué traés?')}</h1>
 
 	<div
 		class={cn(
@@ -199,23 +200,23 @@
 				onpaste={onAreaPaste}
 				onkeydown={onAreaKey}
 				rows="5"
-				aria-label="Link, texto o archivo"
-				placeholder="Pegá un link o un texto, o soltá un archivo en cualquier parte"
+				aria-label={t('Link, texto o archivo')}
+				placeholder={t('Pegá un link o un texto, o soltá un archivo en cualquier parte')}
 				class="text-ink placeholder:text-ink-mute block min-h-48 w-full resize-y rounded-lg bg-transparent px-6 py-5 text-xl outline-none"
 			></textarea>
 		{/if}
 		{#if reading}
 			<dl class="border-rule flex flex-wrap gap-x-12 gap-y-3 border-t px-6 py-4" aria-live="polite">
-				<Reading label="muestra" value={reading.what} size="lg" />
+				<Reading label={t('muestra')} value={tm(reading.what)} size="lg" />
 				{#each facts as fact (fact.label)}
-					<Reading label={fact.label} value={fact.value} unit={fact.unit} size="lg" />
+					<Reading label={tm(fact.label)} value={tm(fact.value)} unit={fact.unit && tm(fact.unit)} size="lg" />
 				{/each}
 			</dl>
 		{/if}
 		<div class="border-rule flex items-center justify-between gap-3 border-t px-4 py-2">
 			<Button variant="ghost" size="sm" onclick={() => picker?.click()}>
 				<UploadIcon />
-				Elegir archivo
+				{t('Elegir archivo')}
 			</Button>
 			<input
 				bind:this={picker}
@@ -228,7 +229,7 @@
 			{#if reading}
 				<Button variant="ghost" size="sm" onclick={clear}>
 					<XIcon />
-					Vaciar
+					{t('Vaciar')}
 				</Button>
 			{/if}
 		</div>
@@ -237,7 +238,7 @@
 
 {#if reading}
 	<section aria-labelledby="offers-title" aria-live="polite" class="mt-8">
-		<h2 id="offers-title" class="text-ink-mute mb-3 font-mono text-sm">Qué podés hacer con esto</h2>
+		<h2 id="offers-title" class="text-ink-mute mb-3 font-mono text-sm">{t('Qué podés hacer con esto')}</h2>
 		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each reading.offers as offer, i (offer.tool + (offer.option ?? ''))}
 				{@const Icon = toolIcons[offer.tool]}
@@ -253,9 +254,9 @@
 				>
 					<Icon class="size-5 shrink-0" aria-hidden="true" />
 					<span class="min-w-0 flex-1">
-						<span class="block text-lg font-semibold">{offer.label}</span>
+						<span class="block text-lg font-semibold">{tm(offer.label)}</span>
 						<span class={cn('block text-sm', i === 0 ? 'text-signal-ink' : 'text-ink-mute')}>
-							{offer.hint}
+							{tm(offer.hint)}
 						</span>
 					</span>
 					{#if i === 0 && !files.length}
@@ -267,11 +268,11 @@
 	</section>
 {:else}
 	<nav aria-labelledby="index-title" class="mt-10">
-		<h2 id="index-title" class="sr-only">Herramientas</h2>
+		<h2 id="index-title" class="sr-only">{t('Herramientas')}</h2>
 		<div class="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
 			{#each toolGroups as group (group.id)}
 				<div>
-					<h3 class="text-ink-mute border-input border-b pb-2 font-mono text-sm">{group.label}</h3>
+					<h3 class="text-ink-mute border-input border-b pb-2 font-mono text-sm">{tm(group.label)}</h3>
 					<ul>
 						{#each tools as tool, i (tool.slug)}
 							{#if tool.group === group.id}
@@ -281,12 +282,12 @@
 										href={tool.href}
 										class="hover:bg-wash -mx-2 flex items-baseline gap-3 rounded-sm px-2 py-3 no-underline"
 									>
-										<kbd class="text-ink-mute w-3 shrink-0 font-mono text-sm" title="Atajo de teclado"
+										<kbd class="text-ink-mute w-3 shrink-0 font-mono text-sm" title={t('Atajo de teclado')}
 											>{key ?? ''}</kbd
 										>
 										<span class="min-w-0">
-											<span class="text-ink block text-lg font-semibold">{tool.name}</span>
-											<span class="text-ink-mute block text-sm">{tool.blurb}</span>
+											<span class="text-ink block text-lg font-semibold">{tm(tool.name)}</span>
+											<span class="text-ink-mute block text-sm">{tm(tool.blurb)}</span>
 										</span>
 									</a>
 								</li>

@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	let {
 		value = 0,
-		label = 'Progreso',
+		label,
 		tone = 'signal'
 	}: { value?: number | null; label?: string; tone?: 'signal' | 'ink' } = $props();
 
@@ -11,7 +12,7 @@
 <div class="flex items-end gap-3">
 	<div
 		role="progressbar"
-		aria-label={label}
+		aria-label={label ?? t('Progreso')}
 		aria-valuemin={0}
 		aria-valuemax={100}
 		aria-valuenow={pct}

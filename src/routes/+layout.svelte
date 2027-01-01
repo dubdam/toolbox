@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import './layout.css';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { shortcutFor, tools } from '$lib/tools';
 	import { cn } from '$lib/utils.js';
+	import LangToggle from '$lib/components/LangToggle.svelte';
 	import ThemeToggle from '$lib/components/ThemeToggle.svelte';
 
 	let { data, children } = $props();
@@ -37,7 +39,7 @@
 </script>
 
 <svelte:head>
-	<title>{current ? `${current.name} · toolbox` : 'toolbox'}</title>
+	<title>{current ? `${tm(current.name)} · toolbox` : 'toolbox'}</title>
 </svelte:head>
 
 <svelte:window onkeydown={onKey} />
@@ -48,12 +50,12 @@
 			<a
 				href="/"
 				aria-keyshortcuts="/"
-				title="Inicio · tecla /"
+				title={t('Inicio · tecla /')}
 				class="text-ink flex items-center text-base font-semibold tracking-tight no-underline"
 			>
 				toolbox
 			</a>
-			<nav aria-label="Herramientas" class="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
+			<nav aria-label={t('Herramientas')} class="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
 				{#each tools as tool, i (tool.slug)}
 					{@const active = page.url.pathname === tool.href}
 					{@const key = shortcutFor(i)}
@@ -64,7 +66,7 @@
 						href={tool.href}
 						aria-current={active ? 'page' : undefined}
 						aria-keyshortcuts={key ?? undefined}
-						title={key ? `${tool.name} · tecla ${key}` : tool.name}
+						title={key ? `${tm(tool.name)} · ${t('tecla')} ${key}` : tm(tool.name)}
 						class={cn(
 							'flex shrink-0 items-center gap-1.5 border-b-2 px-2 text-sm whitespace-nowrap no-underline',
 							active
@@ -75,10 +77,11 @@
 						{#if key}
 							<kbd class="text-ink-mute font-mono text-xs font-normal" aria-hidden="true">{key}</kbd>
 						{/if}
-						{tool.short}
+						{tm(tool.short)}
 					</a>
 				{/each}
 			</nav>
+			<LangToggle />
 			<ThemeToggle />
 		</div>
 	</header>
@@ -90,11 +93,11 @@
 			class="text-ink-mute mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-6 py-2 font-mono text-xs"
 		>
 			<span>{page.url.host}</span>
-			<ul class="flex flex-wrap gap-x-6" aria-label="Programas que usa toolbox">
+			<ul class="flex flex-wrap gap-x-6" aria-label={t('Programas que usa toolbox')}>
 				{#each engines as engine (engine.name)}
 					<li class={engine.path ? '' : 'text-destructive'}>
 						{engine.name}
-						{engine.path ? 'ok' : 'falta'}
+						{engine.path ? 'ok' : t('falta')}
 					</li>
 				{/each}
 			</ul>

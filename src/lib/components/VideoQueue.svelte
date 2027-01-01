@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import { onDestroy } from 'svelte';
 	import { formatClock } from '$lib/cut-time';
 	import type { Job } from '$lib/job';
@@ -173,7 +174,7 @@
 <svelte:window onpagehide={leave} />
 
 {#if items.length}
-	<ul class="border-rule mt-8 border-t" aria-label="Videos">
+	<ul class="border-rule mt-8 border-t" aria-label={t('Videos')}>
 		{#each items as item (item.id)}
 			{@const active = item.status === 'waiting' || item.status === 'copying' || item.status === 'running'}
 			{@const dims = item.result ?? item.upload}
@@ -191,35 +192,35 @@
 					</div>
 					<div class="flex flex-wrap items-center gap-2">
 						{#if active}
-							<Button size="sm" variant="outline" onclick={() => cancel(item)}>Cancelar</Button>
+							<Button size="sm" variant="outline" onclick={() => cancel(item)}>{t('Cancelar')}</Button>
 						{:else}
 							{#if item.result && item.jobId}
 								{#key item.jobId}
 									<SaveAsButton action="?/saveVideo" fields={{ jobId: item.jobId }} />
 								{/key}
 							{/if}
-							<Button size="sm" variant="outline" onclick={() => redo(item)}>Volver a comprimir</Button>
-							<Button size="sm" variant="ghost" onclick={() => remove(item)}>Quitar</Button>
+							<Button size="sm" variant="outline" onclick={() => redo(item)}>{t('Volver a comprimir')}</Button>
+							<Button size="sm" variant="ghost" onclick={() => remove(item)}>{t('Quitar')}</Button>
 						{/if}
 					</div>
 				</div>
 				<div class="space-y-3">
 					{#if item.status === 'waiting'}
-						<p class="text-ink-mute text-sm">En espera.</p>
+						<p class="text-ink-mute text-sm">{t('En espera.')}</p>
 					{:else if item.status === 'copying'}
-						<p class="text-ink-mute text-sm">Leyendo el video…</p>
+						<p class="text-ink-mute text-sm">{t('Leyendo el video…')}</p>
 					{:else if item.status === 'running'}
-						<Gauge value={item.progress} label="Progreso de {item.file.name}" />
-						<p class="text-ink-mute text-sm">Comprimiendo… Dejá esta página abierta.</p>
+						<Gauge value={item.progress} label={t('Progreso de {name}', { name: item.file.name })} />
+						<p class="text-ink-mute text-sm">{t('Comprimiendo… Dejá esta página abierta.')}</p>
 					{:else if item.status === 'cancelled'}
-						<p class="text-ink-mute text-sm">Cancelado.</p>
+						<p class="text-ink-mute text-sm">{t('Cancelado.')}</p>
 					{:else if item.status === 'error'}
-						<p class="text-destructive text-sm break-words" role="alert">No pude: {item.error}</p>
+						<p class="text-destructive text-sm break-words" role="alert">{t('No pude:')} {item.error && tm(item.error)}</p>
 					{:else if item.result}
 						<WeightReadings before={item.file.size} after={item.result.outputBytes} />
 					{:else}
 						<p class="text-ink-mute text-sm">
-							Con estos ajustes no baja de peso: quedate con el original, o probá más liviano o más chico.
+							{t('Con estos ajustes no baja de peso: quedate con el original, o probá más liviano o más chico.')}
 						</p>
 					{/if}
 				</div>

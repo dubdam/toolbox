@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '$lib/i18n';
 	import { putFiles } from '$lib/handoff';
 	import { cn } from '$lib/utils.js';
 	import UploadIcon from '@lucide/svelte/icons/upload';

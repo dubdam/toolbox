@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import Dropzone from '$lib/components/Dropzone.svelte';
 	import { putFiles, takeHandoff } from '$lib/handoff';
@@ -35,10 +36,10 @@
 	};
 
 	function howLabel(how: string | null): string {
-		if (how === 'exiftool') return 'sin tocar la imagen';
-		if (how === 'sharp') return 'vuelve a guardar la foto';
-		if (how === 'ffmpeg') return 'sin tocar el audio ni el video';
-		return 'no disponible';
+		if (how === 'exiftool') return t('sin tocar la imagen');
+		if (how === 'sharp') return t('vuelve a guardar la foto');
+		if (how === 'ffmpeg') return t('sin tocar el audio ni el video');
+		return t('no disponible');
 	}
 
 	onMount(() => {
@@ -52,7 +53,7 @@
 
 <ToolHeader {tool}>
 	{#if !exiftool}
-		<span>exiftool no está instalado: las fotos se limpian volviéndolas a guardar, en vez de sacarles solo los datos.</span>
+		<span>{t('exiftool no está instalado: las fotos se limpian volviéndolas a guardar, en vez de sacarles solo los datos.')}</span>
 	{/if}
 </ToolHeader>
 
@@ -67,20 +68,20 @@
 		id="file"
 		name="file"
 		accept="image/jpeg,image/png,image/webp,video/*,audio/*"
-		title="Soltá una foto, video o audio"
-		hint="GPS, cámara, fechas. No sale de la máquina."
+		title={t('Soltá una foto, video o audio')}
+		hint={t('GPS, cámara, fechas. No sale de la máquina.')}
 		bind:input={inputEl}
 		onfiles={(_, el) => el.form?.requestSubmit()}
 	/>
 	{#if pending}
-		<p class="text-muted-foreground text-sm">Leyendo…</p>
+		<p class="text-muted-foreground text-sm">{t('Leyendo…')}</p>
 	{/if}
 </form>
 
 {#if form?.message}
 	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No pude</Alert.Title>
-		<Alert.Description>{form.message}</Alert.Description>
+		<Alert.Title>{t('No pude')}</Alert.Title>
+		<Alert.Description>{tm(form.message)}</Alert.Description>
 	</Alert.Root>
 {/if}
 
@@ -89,36 +90,36 @@
 		<div class="flex flex-wrap items-center gap-2">
 			<p class="font-mono text-sm">{result.storedName}</p>
 			{#if result.sensitiveCount}
-				<Badge variant="destructive">{result.sensitiveCount} datos sensibles (ubicación o número de serie)</Badge>
+				<Badge variant="destructive">{t('{n} datos sensibles (ubicación o número de serie)', { n: result.sensitiveCount })}</Badge>
 			{:else}
-				<Badge variant="secondary">sin ubicación ni número de serie a la vista</Badge>
+				<Badge variant="secondary">{t('sin ubicación ni número de serie a la vista')}</Badge>
 			{/if}
 			{#if form?.stripped}
-				<Badge variant="secondary">metadatos sacados</Badge>
+				<Badge variant="secondary">{t('metadatos sacados')}</Badge>
 			{/if}
 		</div>
 
 		{#if result.stripHow}
 			<form method="POST" action="?/strip" use:enhance={onEnhance}>
 				<input type="hidden" name="name" value={result.storedName} />
-				<Button type="submit" size="sm">Sacar metadatos ({howLabel(result.stripHow)})</Button>
+				<Button type="submit" size="sm">{t('Sacar metadatos ({how})', { how: howLabel(result.stripHow) })}</Button>
 			</form>
 		{:else}
 			<p class="text-muted-foreground text-sm">
-				Para sacarle los metadatos a este tipo de archivo hace falta instalar exiftool.
+				{t('Para sacarle los metadatos a este tipo de archivo hace falta instalar exiftool.')}
 			</p>
 		{/if}
 
 		{#if form?.stripped}
 			{#key result.storedName}
 				<div class="flex flex-wrap items-center gap-2">
-					<SaveAsButton fields={{ name: result.storedName }} auto label="Guardar limpio como…" />
+					<SaveAsButton fields={{ name: result.storedName }} auto label={t('Guardar limpio como…')} />
 				</div>
 			{/key}
 		{/if}
 
 		{#if !result.fields.length}
-			<p class="text-muted-foreground text-sm">No encontré metadatos en este archivo.</p>
+			<p class="text-muted-foreground text-sm">{t('No encontré metadatos en este archivo.')}</p>
 		{:else}
 			<div class="overflow-x-auto rounded-lg border text-sm">
 				<table class="w-full">

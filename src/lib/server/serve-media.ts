@@ -47,16 +47,19 @@ function parseRange(header: string, size: number): { start: number; end: number 
 export function serveMedia(
 	path: string,
 	rangeHeader: string | null,
-	disposition: 'inline' | 'attachment'
+	disposition: 'inline' | 'attachment',
+	filename = basename(path)
 ): Response {
 	const size = statSync(path).size;
 	const file = Bun.file(path);
-	const name = basename(path).replace(/"/g, '');
+	// Header values are Latin-1 only: the real name goes percent-encoded in filename*.
+	const ascii = filename.replace(/[^\x20-\x7e]|["\\]/g, '_');
+	const encoded = encodeURIComponent(filename).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
 	const headers: Record<string, string> = {
 		'content-type': mediaType(path),
 		'accept-ranges': 'bytes',
 		'cache-control': 'no-store',
-		'content-disposition': `${disposition}; filename="${name}"`
+		'content-disposition': `${disposition}; filename="${ascii}"; filename*=UTF-8''${encoded}`
 	};
 
 	if (rangeHeader) {

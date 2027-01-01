@@ -1,3 +1,5 @@
+import type { Lang } from './i18n/translate';
+
 export interface TextStats {
 	chars: number;
 	charsNoWs: number;
@@ -56,13 +58,13 @@ export function countText(text: string): TextStats {
 	};
 }
 
-export function formatCount(n: number): string {
-	return n.toLocaleString('es-AR');
+export function formatCount(n: number, lang: Lang = 'es'): string {
+	return n.toLocaleString(lang === 'en' ? 'en-US' : 'es-AR');
 }
 
-export function formatReading(minutes: number): string {
+export function formatReading(minutes: number, lang: Lang = 'es'): string {
 	if (minutes <= 0) return '0 min';
-	if (minutes < 1) return 'menos de 1 min';
-	if (minutes < 10) return `≈ ${minutes.toFixed(1).replace('.', ',')} min`;
+	if (minutes < 1) return lang === 'en' ? 'under 1 min' : 'menos de 1 min';
+	if (minutes < 10) return `≈ ${lang === 'en' ? minutes.toFixed(1) : minutes.toFixed(1).replace('.', ',')} min`;
 	return `≈ ${Math.round(minutes)} min`;
 }

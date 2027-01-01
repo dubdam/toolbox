@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tm } from '$lib/i18n';
 	import ToolHeader from '$lib/components/ToolHeader.svelte';
 	import Dropzone from '$lib/components/Dropzone.svelte';
 	import Choice from '$lib/components/Choice.svelte';
@@ -88,37 +89,37 @@
 >
 	<Choice
 		name="mode"
-		label="Ajustes para"
+		label={t('Ajustes para')}
 		bind:value={mode}
 		options={[
-			{ value: 'image', label: 'Imágenes' },
-			{ value: 'video', label: 'Video' }
+			{ value: 'image', label: t('Imágenes') },
+			{ value: 'video', label: t('Video') }
 		]}
 	/>
 
 	{#if mode === 'video'}
 		<div class="flex flex-wrap items-end gap-x-8 gap-y-4">
 			<div class="space-y-2">
-				<span class="text-ink block text-sm font-medium">Calidad</span>
+				<span class="text-ink block text-sm font-medium">{t('Calidad')}</span>
 				<Choice
 					name="quality"
-					label="Calidad"
+					label={t('Calidad')}
 					bind:value={quality}
 					options={[
-						{ value: 'high', label: 'Alta' },
-						{ value: 'balanced', label: 'Equilibrada' },
-						{ value: 'light', label: 'Liviana' }
+						{ value: 'high', label: t('Alta') },
+						{ value: 'balanced', label: t('Equilibrada') },
+						{ value: 'light', label: t('Liviana') }
 					]}
 				/>
 			</div>
 			<div class="space-y-2">
-				<span class="text-ink block text-sm font-medium">Resolución máxima</span>
+				<span class="text-ink block text-sm font-medium">{t('Resolución máxima')}</span>
 				<Choice
 					name="size"
-					label="Resolución máxima"
+					label={t('Resolución máxima')}
 					bind:value={size}
 					options={[
-						{ value: 'original', label: 'Original' },
+						{ value: 'original', label: t('Original') },
 						{ value: '1080', label: '1080p' },
 						{ value: '720', label: '720p' },
 						{ value: '480', label: '480p' }
@@ -126,11 +127,11 @@
 				/>
 			</div>
 		</div>
-		<p class="text-ink-mute text-sm">Sale en MP4, que se abre en cualquier lado.</p>
+		<p class="text-ink-mute text-sm">{t('Sale en MP4, que se abre en cualquier lado.')}</p>
 		{#if missing.length}
 			<Alert.Root variant="destructive">
-				<Alert.Title>Falta {missing.join(' y ')}</Alert.Title>
-				<Alert.Description>Hace falta para video. Instalalo y recargá. Las imágenes funcionan igual.</Alert.Description>
+				<Alert.Title>{t('Falta {names}', { names: missing.join(t(' y ')) })}</Alert.Title>
+				<Alert.Description>{t('Hace falta para video. Instalalo y recargá. Las imágenes funcionan igual.')}</Alert.Description>
 			</Alert.Root>
 		{/if}
 	{/if}
@@ -138,13 +139,13 @@
 	<!-- Hidden, not removed: these fields travel with the images even while the video settings show. -->
 	<div class={['flex flex-wrap items-end gap-x-8 gap-y-4', mode === 'video' && 'hidden']}>
 		<div class="space-y-2">
-			<span class="text-ink block text-sm font-medium">Formato de salida</span>
+			<span class="text-ink block text-sm font-medium">{t('Formato de salida')}</span>
 			<Choice
 				name="format"
-				label="Formato de salida"
+				label={t('Formato de salida')}
 				bind:value={format}
 				options={[
-					{ value: 'keep', label: 'El mismo' },
+					{ value: 'keep', label: t('El mismo') },
 					{ value: 'webp', label: 'WebP' },
 					{ value: 'avif', label: 'AVIF' },
 					{ value: 'jpeg', label: 'JPG' },
@@ -153,20 +154,20 @@
 			/>
 		</div>
 		<div class="space-y-2">
-			<span class="text-ink block text-sm font-medium">Calidad</span>
+			<span class="text-ink block text-sm font-medium">{t('Calidad')}</span>
 			<Choice
 				name="imageQuality"
-				label="Calidad de imagen"
+				label={t('Calidad de imagen')}
 				bind:value={imageQuality}
 				options={[
-					{ value: 'high', label: 'Alta' },
-					{ value: 'balanced', label: 'Equilibrada' },
-					{ value: 'light', label: 'Liviana' }
+					{ value: 'high', label: t('Alta') },
+					{ value: 'balanced', label: t('Equilibrada') },
+					{ value: 'light', label: t('Liviana') }
 				]}
 			/>
 		</div>
 		<div class="space-y-2">
-			<Label for="maxWidth">Ancho máximo</Label>
+			<Label for="maxWidth">{t('Ancho máximo')}</Label>
 			<div class="flex items-center gap-2">
 				<Input
 					id="maxWidth"
@@ -176,7 +177,7 @@
 					min="16"
 					max="10000"
 					step="1"
-					placeholder="original"
+					placeholder={t('original')}
 					bind:value={maxWidth}
 					class="w-36 font-mono"
 				/>
@@ -190,20 +191,22 @@
 		name="images"
 		accept="image/*,video/*,.mkv,.png,.jpg,.jpeg,.webp,.gif,.avif,.tif,.tiff,.svg"
 		multiple
-		title={mode === 'image' && converting ? 'Soltá imágenes para convertir' : 'Soltá imágenes o videos'}
-		hint="JPG, PNG, WebP, GIF, AVIF, TIFF, SVG; MP4, MOV, MKV, WebM, AVI. O hacé click para elegir. No sale de la máquina."
+		title={mode === 'image' && converting ? t('Soltá imágenes para convertir') : t('Soltá imágenes o videos')}
+		hint={t('JPG, PNG, WebP, GIF, AVIF, TIFF, SVG; MP4, MOV, MKV, WebM, AVI. O hacé click para elegir. No sale de la máquina.')}
 		bind:input={inputEl}
 		onfiles={receive}
 	/>
 
 	<div class="flex flex-wrap items-center gap-3 text-sm">
 		{#if pending}
-			<p class="text-ink-mute">{converting ? 'Convirtiendo…' : 'Comprimiendo…'}</p>
+			<p class="text-ink-mute">{converting ? t('Convirtiendo…') : t('Comprimiendo…')}</p>
 		{:else if fileCount > 0 && form?.results?.length}
 			<Button type="submit" size="sm" variant="outline">
-				Volver a procesar {fileCount === 1 ? 'la misma imagen' : `las mismas ${fileCount}`}
+				{fileCount === 1
+					? t('Volver a procesar la misma imagen')
+					: t('Volver a procesar las mismas {n}', { n: fileCount })}
 			</Button>
-			<span class="text-ink-mute">Cambiá formato, calidad o ancho y repetí sin volver a soltar.</span>
+			<span class="text-ink-mute">{t('Cambiá formato, calidad o ancho y repetí sin volver a soltar.')}</span>
 		{/if}
 	</div>
 </form>
@@ -212,15 +215,15 @@
 
 {#if form?.message}
 	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>No pude</Alert.Title>
-		<Alert.Description>{form.message}</Alert.Description>
+		<Alert.Title>{t('No pude')}</Alert.Title>
+		<Alert.Description>{tm(form.message)}</Alert.Description>
 	</Alert.Root>
 {/if}
 
 {#if form?.errors?.length}
 	<Alert.Root variant="destructive" class="mt-6">
-		<Alert.Title>Algunas no pasaron</Alert.Title>
-		<Alert.Description>{form.errors.join(' · ')}</Alert.Description>
+		<Alert.Title>{t('Algunas no pasaron')}</Alert.Title>
+		<Alert.Description>{form.errors.map(tm).join(' · ')}</Alert.Description>
 	</Alert.Root>
 {/if}
 
@@ -249,9 +252,9 @@
 				<div class="space-y-3">
 					<WeightReadings before={item.originalBytes} after={item.outputBytes} />
 					{#if item.keptOriginal}
-						<p class="text-ink-mute text-sm">No se pudo achicar más: te dejé el original.</p>
+						<p class="text-ink-mute text-sm">{t('No se pudo achicar más: te dejé el original.')}</p>
 					{:else if item.outputBytes >= item.originalBytes}
-						<p class="text-ink-mute text-sm">En este formato pesa más que el original.</p>
+						<p class="text-ink-mute text-sm">{t('En este formato pesa más que el original.')}</p>
 					{/if}
 				</div>
 			</li>
