@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { existsSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import {
 	compressImage,
@@ -9,6 +9,9 @@ import {
 	MAX_WIDTH_LIMIT,
 	type CompressOk
 } from '$lib/server/compress';
+import { resolveVideoFile } from '$lib/server/compress-video';
+import { updateJob } from '$lib/server/jobs';
+import { IMAGE_QUALITIES } from '$lib/image-formats';
 import { saveAction } from '$lib/server/save-dialog';
 import { containedIn } from '$lib/server/safe-name';
 import { toolDir } from '$lib/server/storage';
@@ -21,6 +24,7 @@ const nameSchema = z
 
 const optionsSchema = z.object({
 	format: z.enum(CONVERT_TARGETS).default('keep'),
+	quality: z.enum(IMAGE_QUALITIES).default('balanced'),
 	maxWidth: z.coerce.number().int().min(16).max(MAX_WIDTH_LIMIT).optional()
 });
 
@@ -39,6 +43,7 @@ export const actions = {
 		const rawWidth = String(data.get('maxWidth') ?? '').trim();
 		const parsed = optionsSchema.safeParse({
 			format: data.get('format') ?? 'keep',
+			quality: data.get('imageQuality') ?? 'balanced',
 			maxWidth: rawWidth === '' ? undefined : rawWidth
 		});
 		if (!parsed.success) {
@@ -81,5 +86,16 @@ export const actions = {
 		const target = resolve(join(dir, basename(parsed.data)));
 		if (!containedIn(dir, target)) return fail(400, { saveError: 'nombre inválido' });
 		return saveAction(existsSync(target) ? target : null);
+	},
+
+	saveVideo: async ({ request }) => {
+		const data = await request.formData();
+		const jobId = z.string().uuid().safeParse(data.get('jobId'));
+		if (!jobId.success) return fail(400, { saveError: 'video inválido' });
+		const file = resolveVideoFile(jobId.data);
+		return saveAction(file, {
+			cleanupDir: file && basename(dirname(file)) === jobId.data ? dirname(file) : undefined,
+			onSaved: (dest) => updateJob(jobId.data, { output_path: dest })
+		});
 	}
 };

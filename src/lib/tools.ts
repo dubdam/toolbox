@@ -102,11 +102,11 @@ export const tools: ToolDef[] = [
 	{
 		slug: 'compress',
 		href: '/compress',
-		name: 'Imágenes',
-		short: 'Imágenes',
-		blurb: 'Comprimir, pasar a otro formato (WebP, AVIF, JPG, PNG) o achicar. Con el peso de antes y el de después.',
+		name: 'Comprimir',
+		short: 'Comprimir',
+		blurb: 'Bajar el peso de imágenes y videos, achicarlos o pasar una imagen a otro formato. Con el antes y el después.',
 		group: 'archivo',
-		binaries: [],
+		binaries: ['ffmpeg', 'ffprobe'],
 		needsNet: false
 	},
 	{

@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
-import sharp, { type Sharp } from 'sharp';
+import sharp, { type GifOptions, type Sharp } from 'sharp';
 import { ensureStorage, toolDir } from './storage';
 
 import {
 	CONVERT_TARGETS,
 	type ConvertTarget,
+	type ImageQuality,
 	type InputFormat,
 	type OutputFormat
 } from '$lib/image-formats';
@@ -18,6 +19,7 @@ export const MAX_WIDTH_LIMIT = 10000;
 export interface CompressOptions {
 	format?: ConvertTarget;
 	maxWidth?: number;
+	quality?: ImageQuality;
 }
 
 export interface CompressOk {
@@ -101,18 +103,26 @@ export function resolveOutput(input: InputFormat, target: ConvertTarget): Output
 	return input === 'svg' ? 'png' : input;
 }
 
-export function encode(image: Sharp, format: OutputFormat): Sharp {
+const QUALITY: Record<ImageQuality, Record<'jpeg' | 'png' | 'webp' | 'avif', number> & { gif: GifOptions }> = {
+	high: { jpeg: 90, png: 95, webp: 90, avif: 72, gif: {} },
+	balanced: { jpeg: 80, png: 80, webp: 80, avif: 60, gif: {} },
+	light: { jpeg: 62, png: 50, webp: 60, avif: 45, gif: { dither: 0, interFrameMaxError: 10 } }
+};
+
+// TIFF output is lossless, so quality doesn't apply to it.
+export function encode(image: Sharp, format: OutputFormat, quality: ImageQuality = 'balanced'): Sharp {
+	const q = QUALITY[quality];
 	switch (format) {
 		case 'jpeg':
-			return image.flatten({ background: '#ffffff' }).jpeg({ quality: 80, mozjpeg: true });
+			return image.flatten({ background: '#ffffff' }).jpeg({ quality: q.jpeg, mozjpeg: true });
 		case 'png':
-			return image.png({ compressionLevel: 9, effort: 10, palette: true, quality: 80 });
+			return image.png({ compressionLevel: 9, effort: 10, palette: true, quality: q.png });
 		case 'webp':
-			return image.webp({ quality: 80, effort: 6 });
+			return image.webp({ quality: q.webp, effort: 6 });
 		case 'avif':
-			return image.avif({ quality: 60, effort: 6 });
+			return image.avif({ quality: q.avif, effort: 6 });
 		case 'gif':
-			return image.gif();
+			return image.gif(q.gif);
 		case 'tiff':
 			return image.tiff({ compression: 'lzw' });
 	}
@@ -143,7 +153,7 @@ export async function compressImage(
 	const resized = Boolean(maxWidth && (inputFormat === 'svg' || (meta.width && maxWidth < meta.width)));
 	if (resized) image = image.resize({ width: maxWidth, withoutEnlargement: inputFormat !== 'svg' });
 
-	const encoded = await encode(image, format)
+	const encoded = await encode(image, format, options.quality)
 		.toBuffer({ resolveWithObject: true })
 		.catch((err: unknown) => {
 			const detail = err instanceof Error ? err.message : '';

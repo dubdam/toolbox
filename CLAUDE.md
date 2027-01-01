@@ -34,7 +34,7 @@ Spawn con `Bun.spawn` / `spawn` y **array de argumentos**. Nunca concatenar una 
 | OpenAI Audio API | `gpt-transcribe` (default) y `whisper-1`. Key: `OPENAI_API_KEY` en `.env` (nunca al cliente). |
 | exifr | in-process, lectura |
 | exiftool | CLI, strip |
-| jobs + sqlite + SSE | descargas, transcripciones y recortes |
+| jobs + sqlite + SSE | descargas, transcripciones, recortes y compresión de video |
 | @noble/hashes | BLAKE3 |
 | uqr + jsQR | QR generar / leer, solo cliente |
 
@@ -92,7 +92,8 @@ src/
       jobs.ts          # cola + spawn + progreso
       binaries.ts      # detectar yt-dlp, ffmpeg, ffprobe, exiftool
       download.ts
-      compress.ts
+      compress.ts      # imágenes (sharp)
+      compress-video.ts # video (ffmpeg)
       transcribe.ts
       metadata.ts
       urls.ts

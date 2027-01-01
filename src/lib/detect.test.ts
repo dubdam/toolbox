@@ -51,6 +51,13 @@ describe('readCounter', () => {
 		expect(tools(r)?.slice(0, 2)).toEqual(['compress:', 'compress:webp']);
 	});
 
+	test('video offers compress first, also mixed with images', () => {
+		const mp4 = { name: 'a.mp4', type: 'video/mp4' };
+		expect(tools(readCounter({ kind: 'files', files: [mp4] }))?.slice(0, 2)).toEqual(['compress:', 'download:file']);
+		const mixed = readCounter({ kind: 'files', files: [mp4, { name: 'b.png', type: 'image/png' }] });
+		expect(tools(mixed)).toEqual(['compress:', 'hash:']);
+	});
+
 	test('audio offers transcribe and cut', () => {
 		const r = readCounter({ kind: 'files', files: [{ name: 'a.m4a', type: '' }] });
 		expect(tools(r)?.slice(0, 2)).toEqual(['download:file', 'cut:']);

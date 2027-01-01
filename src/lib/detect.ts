@@ -1,6 +1,7 @@
 import { allowedDownloadUrl } from './download-url';
 import { IMAGE_EXTENSIONS } from './image-formats';
 import type { ToolSlug } from './tools';
+import { isVideoFile } from './video-formats';
 
 export type Counter =
 	| { kind: 'files'; files: { name: string; type: string }[] }
@@ -67,15 +68,23 @@ function readFiles(files: { name: string; type: string }[]): Reading {
 				{ ...toWebp, label: 'Convertir todas a WebP' }
 			);
 		}
+		if (files.some(isVideoFile) && files.every((f) => isVideoFile(f) || isImage(f))) {
+			offers.push({ tool: 'compress', label: 'Comprimir todos', hint: 'menos peso, antes y después' });
+		}
 		offers.push({ tool: 'hash', label: 'Hash de todos', hint: 'y ver si son iguales' });
 		return { what: `${files.length} archivos`, offers };
 	}
 
 	const f = files[0]!;
-	if (isMedia(f)) {
+	const video = isVideoFile(f);
+	if (video || isMedia(f)) {
+		const shrink: Offer[] = video
+			? [{ tool: 'compress', label: 'Comprimir', hint: 'menos peso, sale en MP4' }]
+			: [];
 		return {
-			what: f.type.startsWith('video/') ? 'Video' : 'Audio o video',
+			what: video ? 'Video' : 'Audio o video',
 			offers: [
+				...shrink,
 				{ tool: 'download', label: 'Transcribir', hint: 'texto con OpenAI (el audio sale)', option: 'file' },
 				{ tool: 'cut', label: 'Recortar', hint: 'un fragmento, a MP3 o igual' },
 				{ tool: 'metadata', label: 'Ver y sacar metadatos', hint: 'fechas, GPS, software' },

@@ -170,7 +170,7 @@ function uniquePath(dir: string, name: string): string {
 	return join(dir, candidate);
 }
 
-async function consume(
+export async function consume(
 	stream: ReadableStream<Uint8Array> | null,
 	onLine: (line: string) => void
 ): Promise<void> {

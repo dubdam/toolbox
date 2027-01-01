@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import sharp from 'sharp';
-import { compressImage, resolveOutput, sniffImage } from './compress';
+import { compressImage, encode, resolveOutput, sniffImage } from './compress';
 
 const te = new TextEncoder();
 
@@ -42,6 +42,22 @@ describe('compressImage', () => {
 			.toBuffer();
 	});
 	afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+	test.each(['jpeg', 'png', 'webp', 'avif', 'gif'] as const)('%s: lower quality weighs less', async (format) => {
+		const size = 160;
+		const px = Buffer.alloc(size * size * 3);
+		for (let i = 0; i < px.length; i++) {
+			const x = Math.floor(i / 3) % size;
+			const y = Math.floor(i / 3 / size);
+			px[i] = 128 + 90 * Math.sin(x / (25 + (i % 3) * 9)) * Math.cos(y / 31);
+		}
+		const photo = await sharp(px, { raw: { width: size, height: size, channels: 3 } }).tiff().toBuffer();
+		const weigh = async (quality: 'high' | 'balanced' | 'light') =>
+			(await encode(sharp(photo), format, quality).toBuffer()).length;
+		const [high, balanced, light] = [await weigh('high'), await weigh('balanced'), await weigh('light')];
+		expect(light).toBeLessThan(balanced);
+		expect(balanced).toBeLessThanOrEqual(high);
+	});
 
 	test('writes a smaller png to the out dir', async () => {
 		const result = await compressImage(png, 'photo.PNG', dir);

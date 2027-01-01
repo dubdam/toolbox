@@ -4,6 +4,9 @@ export type OutputFormat = 'jpeg' | 'png' | 'webp' | 'avif' | 'gif' | 'tiff';
 export const CONVERT_TARGETS = ['keep', 'jpeg', 'png', 'webp', 'avif'] as const;
 export type ConvertTarget = (typeof CONVERT_TARGETS)[number];
 
+export const IMAGE_QUALITIES = ['high', 'balanced', 'light'] as const;
+export type ImageQuality = (typeof IMAGE_QUALITIES)[number];
+
 export const FORMAT_LABELS: Record<InputFormat, string> = {
 	jpeg: 'JPG',
 	png: 'PNG',
