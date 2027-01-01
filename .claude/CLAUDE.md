@@ -2,7 +2,7 @@
 
 Ferretería local: utilidades que reemplazan sitios ajenos (xdownload, TinyPNG, transcripción, metadatos, URLs, recorte, hash, pegado sucio). El archivo no sale de la máquina.
 
-**Para visión, features, motores y no-goals, leer primero `NORTH.md`.** Si una decisión técnica contradice NORTH, se discute primero ahí.
+**Para visión, features, motores y no-goals, leer primero `.claude/NORTH.md`.** Si una decisión técnica contradice NORTH, se discute primero ahí.
 
 Principio rector:
 
@@ -57,13 +57,13 @@ No hay. No `deploy.sh`, no systemd, no nginx. Es un proceso local.
 - Jobs largos: no un form action que espera el archivo final. Crear job, SSE de progreso, archivo en `storage/` al terminar.
 - Sin comentarios salvo cuando el "por qué" no es obvio.
 - Prosa y docs en castellano rioplatense; código, commits e identificadores en inglés.
-- **Proyecto didáctico**: Adam está aprendiendo SvelteKit con este repo. La enseñanza va en la conversación, en ciclos cortos. Docs del repo: NORTH, CLAUDE y DESIGN. Las auditorías de diseño van en `anti-slop/`.
+- **Proyecto didáctico**: Adam está aprendiendo SvelteKit con este repo. La enseñanza va en la conversación, en ciclos cortos. Docs del repo: NORTH, CLAUDE y DESIGN, en `.claude/` para que no queden en la portada de GitHub. Las auditorías de diseño van en `anti-slop/`.
 - Componentes shadcn que falten se agregan con `bunx shadcn-svelte@latest add <nombre>`, no se reimplementan.
 - La estética default de shadcn (slate, dashboard genérico) **no** es la identidad.
 
 ## Diseño
 
-La dirección vive en `DESIGN.md`: leerlo antes de tocar cualquier pantalla. En corto: laboratorio, minimalista, gris cálido en claro y negro neutro en oscuro, una sola señal naranja para la acción principal y lo que está en proceso.
+La dirección vive en `.claude/DESIGN.md`: leerlo antes de tocar cualquier pantalla. En corto: laboratorio, minimalista, gris cálido en claro y negro neutro en oscuro, una sola señal naranja para la acción principal y lo que está en proceso.
 
 - Piezas propias: `Reading.svelte` (lectura de instrumento: rótulo, valor en mono, unidad), `Gauge.svelte` (regla graduada para progreso y comparaciones), `ThemeToggle.svelte`.
 - Los colores salen de los tokens de `src/routes/layout.css`. No usar colores sueltos de Tailwind (`text-red-800`).
@@ -126,9 +126,7 @@ src/
     count/
 storage/               # gitignored
 anti-slop/             # auditorías de diseño
-NORTH.md
-CLAUDE.md
-DESIGN.md
+.claude/               # NORTH.md, CLAUDE.md, DESIGN.md
 ```
 
 ## Comandos comunes

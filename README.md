@@ -4,7 +4,7 @@ Ferretería local: utilidades que reemplazan sitios ajenos (xdownload, TinyPNG, 
 
 Local hardware store: replacements for third-party web utilities (xdownload, TinyPNG, metadata strippers, transcription). Runs at `http://127.0.0.1:3460`. The browser does not talk to the internet.
 
-[NORTH.md](NORTH.md) · [DESIGN.md](DESIGN.md) · [CLAUDE.md](CLAUDE.md) · [MIT](LICENSE)
+[MIT](LICENSE)
 
 ---
 
