@@ -4,18 +4,34 @@ Ferretería local: utilidades que reemplazan sitios ajenos (xdownload, TinyPNG, 
 
 Local hardware store: replacements for third-party web utilities (xdownload, TinyPNG, metadata strippers, transcription). Runs at `http://127.0.0.1:3460`. The browser does not talk to the internet.
 
-**Herramientas / Tools:** bajar y transcribir (YouTube/X, OpenAI) · recortar audio y video · portapapeles (HTML a texto o Markdown) · limpiar URLs · Markdown · contar · imágenes (comprimir, convertir, achicar) · metadatos · hash · QR.
-
 [NORTH.md](NORTH.md) · [DESIGN.md](DESIGN.md) · [CLAUDE.md](CLAUDE.md) · [MIT](LICENSE)
 
 ---
 
 ## Español
 
+### Qué hace
+
+| Herramienta | Para qué |
+| --- | --- |
+| Descargar y transcribir | Video, audio o transcripción desde un link de X o YouTube. También transcribe un archivo tuyo. |
+| Recortar | Un fragmento de audio o video, en el mismo formato o a MP3, con reproductor para marcar inicio y fin. |
+| Comprimir imágenes | JPG, PNG, WebP, GIF, AVIF, TIFF y SVG. Tres calidades, ancho máximo y conversión a WebP, AVIF, JPG o PNG. |
+| Comprimir videos | MP4, MOV, MKV, WebM, AVI y otros, hasta 2 GB. Sale en MP4, con tres calidades y resolución máxima (1080p, 720p, 480p). |
+| Metadatos | Ver y sacar GPS, cámara, fechas y software de fotos, videos y audios. |
+| Portapapeles | Texto copiado de Word, Notion o la web a texto plano o Markdown limpio. |
+| Limpiar URLs | Saca el rastreo de un link y muestra qué llevaba. |
+| Markdown | Ver y editar un `.md`, con la vista previa al lado. |
+| Contar | Palabras, párrafos, caracteres y tiempo de lectura. |
+| Hash | SHA-256, SHA-512, BLAKE3, SHA-1 y MD5. Comparar archivos o verificar un hash publicado. |
+| QR | Crear (link, texto, Wi-Fi, contacto, Bitcoin, Lightning, Nostr) y leer desde una imagen. |
+
+En la portada pegás o soltás cualquier cosa y te ofrece las herramientas que sirven para eso. Los archivos se guardan con el diálogo “Guardar como” de Windows.
+
 ### Requisitos
 
 - [Bun](https://bun.sh)
-- `yt-dlp` y `ffmpeg` (con `ffprobe`) en PATH: bajar, recortar y metadatos de video
+- `yt-dlp` y `ffmpeg` (con `ffprobe`) en PATH: bajar, recortar, comprimir videos y metadatos de video
 - `exiftool` opcional (metadatos sin re-encodear fotos)
 - `OPENAI_API_KEY` solo si usás transcripción
 
@@ -54,10 +70,28 @@ Default `gpt-transcribe`. Opción `whisper-1`. El audio **sale a OpenAI**. El re
 
 ## English
 
+### What it does
+
+| Tool | What for |
+| --- | --- |
+| Download and transcribe | Video, audio or transcript from an X or YouTube link. Also transcribes your own files. |
+| Cut | A fragment of audio or video, same format or MP3, with a player to mark start and end. |
+| Compress images | JPG, PNG, WebP, GIF, AVIF, TIFF and SVG. Three quality levels, maximum width, and conversion to WebP, AVIF, JPG or PNG. |
+| Compress videos | MP4, MOV, MKV, WebM, AVI and others, up to 2 GB. Outputs MP4, with three quality levels and a maximum resolution (1080p, 720p, 480p). |
+| Metadata | View and remove GPS, camera, dates and software from photos, videos and audio. |
+| Clipboard | Text copied from Word, Notion or the web to plain text or clean Markdown. |
+| Clean URLs | Strips tracking from a link and shows what it carried. |
+| Markdown | View and edit a `.md` with a side-by-side preview. |
+| Count | Words, paragraphs, characters and reading time. |
+| Hash | SHA-256, SHA-512, BLAKE3, SHA-1 and MD5. Compare files or verify a published hash. |
+| QR | Create (link, text, Wi-Fi, contact, Bitcoin, Lightning, Nostr) and read from an image. |
+
+Paste or drop anything on the home page and it offers the tools that apply. Files are saved through the Windows "Save as" dialog. The interface is in Spanish.
+
 ### Requirements
 
 - [Bun](https://bun.sh)
-- `yt-dlp` and `ffmpeg` (with `ffprobe`) on PATH: download, cut and video metadata
+- `yt-dlp` and `ffmpeg` (with `ffprobe`) on PATH: download, cut, video compression and video metadata
 - `exiftool` optional (strip photo metadata without re-encoding)
 - `OPENAI_API_KEY` only if you use transcription
 
